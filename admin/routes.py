@@ -1,29 +1,17 @@
 from flask import render_template, redirect, url_for, request, flash, session, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
-from functools import wraps
 from math import ceil
 import logging
 import uuid
 
 from . import admin_bp
+from auth.decorators import admin_required
 from auth.models import Usuario, CodigoQR
 from auth.qr_handler import generar_codigo_qr_base64
 from attendance.models import Auditoria
+from security import email_valido
 
 logger = logging.getLogger(__name__)
-
-
-def admin_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
-            flash('Acceso denegado. Por favor inicia sesión.', 'error')
-            return redirect(url_for('auth.login'))
-        if session.get('user_rol') != 'administrador':
-            flash('No tienes permisos para acceder a esta sección.', 'error')
-            return redirect(url_for('auth.dashboard'))
-        return f(*args, **kwargs)
-    return decorated_function
 
 
 def _ultimo_admin_es(user_id):
@@ -87,7 +75,6 @@ def crear_usuario():
 
     Evita duplicados de email/username y valida contraseña (mín. 8).
     """
-    import re
     nombre = request.form.get('nombre', '').strip()
     apellido = request.form.get('apellido', '').strip()
     email = request.form.get('email', '').strip()
@@ -102,8 +89,7 @@ def crear_usuario():
         flash('Todos los campos son obligatorios.', 'error')
         return redirect(url_for('admin.listar_usuarios'))
 
-    email_regex = r'^[^\s@]+@[^\s@]+\.[^\s@]+$'
-    if not re.match(email_regex, email):
+    if not email_valido(email):
         flash('Ingresa un correo electrónico válido.', 'error')
         return redirect(url_for('admin.listar_usuarios'))
 

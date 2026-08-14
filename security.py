@@ -9,11 +9,19 @@ forgery.
 Rate limiting: limitador simple en memoria por IP (ventana deslizante) para
 login y registro.
 """
+import re
 import secrets
 import threading
 import time
 
 from flask import session, request, jsonify, flash, redirect, url_for
+
+EMAIL_REGEX = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+
+
+def email_valido(email):
+    """Valida el formato básico de un correo electrónico."""
+    return bool(email) and bool(EMAIL_REGEX.match(email))
 
 
 def init_csrf(app):

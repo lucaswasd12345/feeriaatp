@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 import mysql.connector
 from mysql.connector import pooling
 from config import Config
@@ -47,3 +49,31 @@ def get_db_connection():
     except mysql.connector.Error as err:
         logger.error(f"No se pudo obtener una conexión del pool: {err}")
         raise err
+
+
+@contextmanager
+def db_cursor(dictionary=False, commit=False):
+    """Entrega un cursor listo para usar y cierra conexión/cursor al salir.
+
+    Centraliza el patrón repetido en los modelos (obtener conexión, abrir
+    cursor, hacer commit/rollback, cerrar en el finally). Con ``commit=True``
+    confirma la transacción al terminar sin errores y revierte si algo falla.
+
+    Uso:
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM tabla")
+            return cur.fetchall()
+    """
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=dictionary)
+    try:
+        yield cursor
+        if commit:
+            connection.commit()
+    except mysql.connector.Error:
+        if commit:
+            connection.rollback()
+        raise
+    finally:
+        cursor.close()
+        connection.close()

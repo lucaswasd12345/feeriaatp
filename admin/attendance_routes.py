@@ -18,9 +18,9 @@ import logging
 
 from flask import (render_template, redirect, url_for, request, flash,
                    session, jsonify, Response)
-from functools import wraps
 
 from . import admin_bp
+from auth.decorators import admin_required
 from auth.models import Usuario
 from attendance.models import (Alumno, Curso, Bloque, Asistencia,
                                Notificacion, CorreoEnviado, Escaneo,
@@ -30,20 +30,6 @@ from attendance.scheduler import ejecutar_todo
 from attendance import email_service
 
 logger = logging.getLogger(__name__)
-
-
-def admin_required(f):
-    """Solo administradores."""
-    @wraps(f)
-    def wrapper(*args, **kwargs):
-        if 'user_id' not in session:
-            flash('Acceso denegado. Inicia sesión.', 'error')
-            return redirect(url_for('auth.login'))
-        if session.get('user_rol') != 'administrador':
-            flash('No tienes permisos para acceder a esta sección.', 'error')
-            return redirect(url_for('auth.dashboard'))
-        return f(*args, **kwargs)
-    return wrapper
 
 
 # ---------------------------------------------------------------------------

@@ -163,31 +163,21 @@ def ejecutar_detectar_fugas(fecha=None):
 
 
 def _fuga_ya_notificada(alumno_id, bloque_id, fecha):
-    from database import get_db_connection
-    conn = get_db_connection()
-    cur = conn.cursor()
-    try:
+    from database import db_cursor
+    with db_cursor() as cur:
         cur.execute(
             "SELECT fuga_notificada FROM asistencias WHERE alumno_id=%s AND bloque_id=%s AND fecha=%s",
             (alumno_id, bloque_id, fecha))
         row = cur.fetchone()
         return bool(row and row[0])
-    finally:
-        cur.close()
-        conn.close()
 
 
 def _nombre_alumno(alumno):
-    from database import get_db_connection
-    conn = get_db_connection()
-    cur = conn.cursor()
-    try:
+    from database import db_cursor
+    with db_cursor() as cur:
         cur.execute("SELECT nombre, apellido FROM usuarios WHERE id=%s", (alumno.usuario_id,))
         row = cur.fetchone()
         return f"{row[0]} {row[1]}" if row else f"ID {alumno.id}"
-    finally:
-        cur.close()
-        conn.close()
 
 
 def ejecutar_todo():

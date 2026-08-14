@@ -11,27 +11,14 @@ from datetime import datetime, timedelta
 
 from flask import (Blueprint, render_template, request, jsonify, session,
                    redirect, url_for)
-from functools import wraps
 
 from . import attendance_bp
 from .models import (Alumno, Bloque, Asistencia, Escaneo, Configuracion,
                      Curso, dia_semana_hoy, hora_actual, hoy)
+from auth.decorators import inspector_required
 from auth.models import Usuario, CodigoQR
 
 logger = logging.getLogger(__name__)
-
-
-def inspector_required(f):
-    """Permite el acceso solo a inspectores y administradores."""
-    @wraps(f)
-    def wrapper(*args, **kwargs):
-        if 'user_id' not in session:
-            return redirect(url_for('auth.login'))
-        rol = session.get('user_rol')
-        if rol not in ('administrador', 'inspector'):
-            return redirect(url_for('auth.dashboard'))
-        return f(*args, **kwargs)
-    return wrapper
 
 
 # ---------------------------------------------------------------------------

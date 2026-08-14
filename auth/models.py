@@ -1,6 +1,5 @@
 import uuid
-from database import get_db_connection
-import mysql.connector
+from database import db_cursor
 from .qr_handler import generar_codigo_qr_base64
 
 
@@ -19,114 +18,54 @@ class Usuario:
 
     @staticmethod
     def crear(nombre, apellido, email, username, password_hash, rol='usuario'):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = """
-                INSERT INTO usuarios (nombre, apellido, email, username, password_hash, rol)
-                VALUES (%s, %s, %s, %s, %s, %s)
-            """
-            cursor.execute(query, (nombre, apellido, email, username, password_hash, rol))
-            connection.commit()
-            return cursor.lastrowid
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """INSERT INTO usuarios (nombre, apellido, email, username, password_hash, rol)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                (nombre, apellido, email, username, password_hash, rol))
+            return cur.lastrowid
 
     @staticmethod
     def buscar_por_email(email):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM usuarios WHERE email = %s"
-            cursor.execute(query, (email,))
-            resultado = cursor.fetchone()
-            if resultado:
-                return Usuario(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM usuarios WHERE email = %s", (email,))
+            resultado = cur.fetchone()
+            return Usuario(**resultado) if resultado else None
 
     @staticmethod
     def buscar_por_username(username):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM usuarios WHERE username = %s"
-            cursor.execute(query, (username,))
-            resultado = cursor.fetchone()
-            if resultado:
-                return Usuario(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM usuarios WHERE username = %s", (username,))
+            resultado = cur.fetchone()
+            return Usuario(**resultado) if resultado else None
 
     @staticmethod
     def buscar_por_username_o_email(username_o_email):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM usuarios WHERE username = %s OR email = %s"
-            cursor.execute(query, (username_o_email, username_o_email))
-            resultado = cursor.fetchone()
-            if resultado:
-                return Usuario(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM usuarios WHERE username = %s OR email = %s",
+                       (username_o_email, username_o_email))
+            resultado = cur.fetchone()
+            return Usuario(**resultado) if resultado else None
 
     @staticmethod
     def buscar_por_id(user_id):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM usuarios WHERE id = %s"
-            cursor.execute(query, (user_id,))
-            resultado = cursor.fetchone()
-            if resultado:
-                return Usuario(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM usuarios WHERE id = %s", (user_id,))
+            resultado = cur.fetchone()
+            return Usuario(**resultado) if resultado else None
 
     @staticmethod
     def actualizar_rol(user_id, nuevo_rol):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = "UPDATE usuarios SET rol = %s WHERE id = %s"
-            cursor.execute(query, (nuevo_rol, user_id))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute("UPDATE usuarios SET rol = %s WHERE id = %s", (nuevo_rol, user_id))
+            return cur.rowcount > 0
 
     @staticmethod
     def cambiar_contrasena(user_id, nueva_password_hash):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = "UPDATE usuarios SET password_hash = %s WHERE id = %s"
-            cursor.execute(query, (nueva_password_hash, user_id))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute("UPDATE usuarios SET password_hash = %s WHERE id = %s",
+                       (nueva_password_hash, user_id))
+            return cur.rowcount > 0
 
     @staticmethod
     def eliminar(user_id):
@@ -135,69 +74,33 @@ class Usuario:
         Conserva el historial de asistencias y escaneos (no borra en cascada)
         y permite reactivar la cuenta después.
         """
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = "UPDATE usuarios SET activo = 0 WHERE id = %s"
-            cursor.execute(query, (user_id,))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute("UPDATE usuarios SET activo = 0 WHERE id = %s", (user_id,))
+            return cur.rowcount > 0
 
     @staticmethod
     def reactivar(user_id):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = "UPDATE usuarios SET activo = 1 WHERE id = %s"
-            cursor.execute(query, (user_id,))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute("UPDATE usuarios SET activo = 1 WHERE id = %s", (user_id,))
+            return cur.rowcount > 0
 
     @staticmethod
     def contar_usuarios():
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            cursor.execute("SELECT COUNT(*) FROM usuarios")
-            return cursor.fetchone()[0]
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM usuarios")
+            return cur.fetchone()[0]
 
     @staticmethod
     def contar_administradores():
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            cursor.execute("SELECT COUNT(*) FROM usuarios WHERE rol = 'administrador'")
-            return cursor.fetchone()[0]
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM usuarios WHERE rol = 'administrador'")
+            return cur.fetchone()[0]
 
     @staticmethod
     def obtener_recientes(limite=5):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM usuarios ORDER BY created_at DESC LIMIT %s"
-            cursor.execute(query, (limite,))
-            return [Usuario(**res) for res in cursor.fetchall()]
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM usuarios ORDER BY created_at DESC LIMIT %s", (limite,))
+            return [Usuario(**res) for res in cur.fetchall()]
 
     @staticmethod
     def listar_todos(offset=0, limite=10, orden='created_at', direccion='DESC'):
@@ -205,49 +108,33 @@ class Usuario:
         if orden not in columnas_validas:
             orden = 'created_at'
         direccion = 'ASC' if direccion.upper() == 'ASC' else 'DESC'
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = f"SELECT * FROM usuarios ORDER BY {orden} {direccion} LIMIT %s OFFSET %s"
-            cursor.execute(query, (limite, offset))
-            return [Usuario(**res) for res in cursor.fetchall()]
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute(
+                f"SELECT * FROM usuarios ORDER BY {orden} {direccion} LIMIT %s OFFSET %s",
+                (limite, offset))
+            return [Usuario(**res) for res in cur.fetchall()]
 
     @staticmethod
     def buscar(termino, offset=0, limite=10):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
+        with db_cursor(dictionary=True) as cur:
             like = f"%{termino}%"
-            query = """
-                SELECT * FROM usuarios
-                WHERE nombre LIKE %s OR apellido LIKE %s OR email LIKE %s OR username LIKE %s
-                ORDER BY created_at DESC
-                LIMIT %s OFFSET %s
-            """
-            cursor.execute(query, (like, like, like, like, limite, offset))
-            return [Usuario(**res) for res in cursor.fetchall()]
-        finally:
-            cursor.close()
-            connection.close()
+            cur.execute(
+                """SELECT * FROM usuarios
+                   WHERE nombre LIKE %s OR apellido LIKE %s OR email LIKE %s OR username LIKE %s
+                   ORDER BY created_at DESC
+                   LIMIT %s OFFSET %s""",
+                (like, like, like, like, limite, offset))
+            return [Usuario(**res) for res in cur.fetchall()]
 
     @staticmethod
     def contar_busqueda(termino):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
+        with db_cursor() as cur:
             like = f"%{termino}%"
-            query = """
-                SELECT COUNT(*) FROM usuarios
-                WHERE nombre LIKE %s OR apellido LIKE %s OR email LIKE %s OR username LIKE %s
-            """
-            cursor.execute(query, (like, like, like, like))
-            return cursor.fetchone()[0]
-        finally:
-            cursor.close()
-            connection.close()
+            cur.execute(
+                """SELECT COUNT(*) FROM usuarios
+                   WHERE nombre LIKE %s OR apellido LIKE %s OR email LIKE %s OR username LIKE %s""",
+                (like, like, like, like))
+            return cur.fetchone()[0]
 
 
 class CodigoQR:
@@ -261,87 +148,45 @@ class CodigoQR:
 
     @staticmethod
     def crear(usuario_id, nombre, contenido, imagen_base64):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = """
-                INSERT INTO codigos_qr (usuario_id, nombre, contenido, imagen_base64)
-                VALUES (%s, %s, %s, %s)
-            """
-            cursor.execute(query, (usuario_id, nombre, contenido, imagen_base64))
-            connection.commit()
-            return cursor.lastrowid
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """INSERT INTO codigos_qr (usuario_id, nombre, contenido, imagen_base64)
+                   VALUES (%s, %s, %s, %s)""",
+                (usuario_id, nombre, contenido, imagen_base64))
+            return cur.lastrowid
 
     @staticmethod
     def regenerar(user_id):
         nuevo_uuid = str(uuid.uuid4())
         imagen_base64 = generar_codigo_qr_base64(nuevo_uuid)
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = """
-                UPDATE codigos_qr
-                SET nombre = 'Credencial Digital', contenido = %s, imagen_base64 = %s, created_at = NOW()
-                WHERE usuario_id = %s
-            """
-            cursor.execute(query, (nuevo_uuid, imagen_base64, user_id))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute(
+                """UPDATE codigos_qr
+                   SET nombre = 'Credencial Digital', contenido = %s, imagen_base64 = %s, created_at = NOW()
+                   WHERE usuario_id = %s""",
+                (nuevo_uuid, imagen_base64, user_id))
+            return cur.rowcount > 0
 
     @staticmethod
     def buscar_por_usuario(usuario_id):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM codigos_qr WHERE usuario_id = %s ORDER BY created_at DESC"
-            cursor.execute(query, (usuario_id,))
-            resultados = cursor.fetchall()
-            return [CodigoQR(**res) for res in resultados]
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM codigos_qr WHERE usuario_id = %s ORDER BY created_at DESC",
+                       (usuario_id,))
+            return [CodigoQR(**res) for res in cur.fetchall()]
 
     @staticmethod
     def obtener_por_usuario(usuario_id):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM codigos_qr WHERE usuario_id = %s"
-            cursor.execute(query, (usuario_id,))
-            resultado = cursor.fetchone()
-            if resultado:
-                return CodigoQR(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM codigos_qr WHERE usuario_id = %s", (usuario_id,))
+            resultado = cur.fetchone()
+            return CodigoQR(**resultado) if resultado else None
 
     @staticmethod
     def buscar_por_id(qr_id):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM codigos_qr WHERE id = %s"
-            cursor.execute(query, (qr_id,))
-            resultado = cursor.fetchone()
-            if resultado:
-                return CodigoQR(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM codigos_qr WHERE id = %s", (qr_id,))
+            resultado = cur.fetchone()
+            return CodigoQR(**resultado) if resultado else None
 
     @staticmethod
     def buscar_por_contenido(contenido):
@@ -351,76 +196,41 @@ class CodigoQR:
         la credencial es válida, independientemente de si el usuario está o no
         vinculado como alumno en la tabla ``alumnos``.
         """
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = "SELECT * FROM codigos_qr WHERE contenido = %s LIMIT 1"
-            cursor.execute(query, (contenido,))
-            resultado = cursor.fetchone()
-            if resultado:
-                return CodigoQR(**resultado)
-            return None
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT * FROM codigos_qr WHERE contenido = %s LIMIT 1", (contenido,))
+            resultado = cur.fetchone()
+            return CodigoQR(**resultado) if resultado else None
 
     @staticmethod
     def eliminar(qr_id, usuario_id):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = "DELETE FROM codigos_qr WHERE id = %s AND usuario_id = %s"
-            cursor.execute(query, (qr_id, usuario_id))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute("DELETE FROM codigos_qr WHERE id = %s AND usuario_id = %s",
+                       (qr_id, usuario_id))
+            return cur.rowcount > 0
 
     @staticmethod
     def eliminar_por_admin(qr_id):
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            query = "DELETE FROM codigos_qr WHERE id = %s"
-            cursor.execute(query, (qr_id,))
-            connection.commit()
-            return cursor.rowcount > 0
-        except mysql.connector.Error as err:
-            connection.rollback()
-            raise err
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor(commit=True) as cur:
+            cur.execute("DELETE FROM codigos_qr WHERE id = %s", (qr_id,))
+            return cur.rowcount > 0
 
     @staticmethod
     def contar_total():
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        try:
-            cursor.execute("SELECT COUNT(*) FROM codigos_qr")
-            return cursor.fetchone()[0]
-        finally:
-            cursor.close()
-            connection.close()
+        with db_cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM codigos_qr")
+            return cur.fetchone()[0]
 
     @staticmethod
     def listar_todos(offset=0, limite=10):
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-        try:
-            query = """
-                SELECT cq.*, u.nombre as usuario_nombre, u.apellido as usuario_apellido, u.email as usuario_email
-                FROM codigos_qr cq
-                JOIN usuarios u ON u.id = cq.usuario_id
-                ORDER BY cq.created_at DESC
-                LIMIT %s OFFSET %s
-            """
-            cursor.execute(query, (limite, offset))
-            resultados = cursor.fetchall()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute(
+                """SELECT cq.*, u.nombre as usuario_nombre, u.apellido as usuario_apellido, u.email as usuario_email
+                   FROM codigos_qr cq
+                   JOIN usuarios u ON u.id = cq.usuario_id
+                   ORDER BY cq.created_at DESC
+                   LIMIT %s OFFSET %s""",
+                (limite, offset))
+            resultados = cur.fetchall()
             qrs = []
             for res in resultados:
                 # Solo los campos del modelo CodigoQR; los extras se asignan después
@@ -432,6 +242,3 @@ class CodigoQR:
                 qr.usuario_email = res.get('usuario_email')
                 qrs.append(qr)
             return qrs
-        finally:
-            cursor.close()
-            connection.close()

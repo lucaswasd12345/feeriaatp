@@ -56,23 +56,16 @@ def _obtener_datos_alumno(alumno, bloque=None):
         'hora': '',
         'run': alumno.run or '',
     }
-    conn_alumno = None
-    import mysql.connector
-    from database import get_db_connection
+    from database import db_cursor
     try:
-        conn_alumno = get_db_connection()
-        cur = conn_alumno.cursor(dictionary=True)
-        cur.execute("SELECT nombre, apellido FROM usuarios WHERE id = %s", (alumno.usuario_id,))
-        row = cur.fetchone()
-        if row:
-            datos['alumno'] = f"{row['nombre']} {row['apellido']}"
-            datos['apellido'] = row['apellido']
-        cur.close()
+        with db_cursor(dictionary=True) as cur:
+            cur.execute("SELECT nombre, apellido FROM usuarios WHERE id = %s", (alumno.usuario_id,))
+            row = cur.fetchone()
+            if row:
+                datos['alumno'] = f"{row['nombre']} {row['apellido']}"
+                datos['apellido'] = row['apellido']
     except Exception as e:
         logger.error("No se pudieron obtener datos del usuario para correo: %s", e)
-    finally:
-        if conn_alumno:
-            conn_alumno.close()
     return datos
 
 

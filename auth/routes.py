@@ -4,26 +4,15 @@ from math import ceil
 
 from flask import render_template, redirect, url_for, request, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
-from functools import wraps
-import re
 
 from . import auth_bp
+from .decorators import login_required
 from .models import Usuario, CodigoQR
 from .qr_handler import generar_codigo_qr_base64
 from attendance.models import Alumno, Curso, Asistencia
-from security import login_limiter, register_limiter
+from security import login_limiter, register_limiter, email_valido
 
 logger = logging.getLogger(__name__)
-
-
-def login_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
-            flash('Acceso denegado. Por favor inicia sesión primero.', 'error')
-            return redirect(url_for('auth.login'))
-        return f(*args, **kwargs)
-    return decorated_function
 
 
 def _alumno_incompleto(alumno):
@@ -79,8 +68,7 @@ def register():
             flash('Todos los campos son obligatorios.', 'error')
             return render_template('register.html')
 
-        email_regex = r'^[^\s@]+@[^\s@]+\.[^\s@]+$'
-        if not re.match(email_regex, email):
+        if not email_valido(email):
             flash('Por favor ingresa un correo electrónico válido.', 'error')
             return render_template('register.html')
 
