@@ -4,6 +4,7 @@ Servicio de envío de correos para el módulo Control de Asistencia.
 Lee los parámetros SMTP y las plantillas desde la tabla `configuracion`.
 Las plantillas usan marcadores {clave} que se sustituyen por datos del alumno.
 """
+import html
 import smtplib
 import logging
 from email.mime.text import MIMEText
@@ -35,10 +36,17 @@ def _notificaciones_activas() -> bool:
 
 
 def _render_plantilla(plantilla, valores):
-    """Sustituye los marcadores {clave} por los valores dados."""
+    """Sustituye los marcadores {clave} por los valores dados.
+
+    El resultado se incrusta como HTML en el cuerpo del correo (ver
+    `_enviar`), así que cada valor se escapa: nombre, apellido y datos del
+    apoderado provienen de datos que el propio estudiante puede escribir al
+    registrarse o completar su ficha, y sin escapar permitirían inyectar
+    HTML/JS en el correo enviado al apoderado.
+    """
     texto = plantilla or ''
     for k, v in valores.items():
-        texto = texto.replace('{' + k + '}', str(v or ''))
+        texto = texto.replace('{' + k + '}', html.escape(str(v or '')))
     return texto
 
 

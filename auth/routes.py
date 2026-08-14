@@ -1,3 +1,4 @@
+import secrets
 import uuid
 import logging
 from math import ceil
@@ -13,6 +14,11 @@ from attendance.models import Alumno, Curso, Asistencia
 from security import login_limiter, register_limiter, email_valido
 
 logger = logging.getLogger(__name__)
+
+# Hash de referencia usado cuando el usuario no existe, para que
+# check_password_hash() se ejecute igual y el tiempo de respuesta del login
+# no delate (por temporización) si una cuenta existe o no.
+_DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_urlsafe(32))
 
 
 def _alumno_incompleto(alumno):
@@ -129,9 +135,12 @@ def login():
             user = Usuario.buscar_por_username_o_email(username_or_email)
 
             # Se valida la contraseña antes de revisar el estado para no revelar
-            # si la cuenta existe o fue desactivada.
-            if (user and user.activo
-                    and check_password_hash(user.password_hash, password)):
+            # si la cuenta existe o fue desactivada. Si no existe, se verifica
+            # igual contra un hash señuelo: así el tiempo de respuesta no
+            # delata (por temporización) si la cuenta existe o no.
+            hash_a_verificar = user.password_hash if user else _DUMMY_PASSWORD_HASH
+            password_valida = check_password_hash(hash_a_verificar, password)
+            if user and user.activo and password_valida:
                 session.permanent = True
                 session['user_id'] = user.id
                 session['user_nombre'] = user.nombre

@@ -97,11 +97,19 @@ class Configuracion:
 
     @staticmethod
     def establecer(clave, valor, descripcion=None):
+        """Crea o actualiza una clave de configuración.
+
+        Si ``descripcion`` es None (caso normal al guardar desde el panel,
+        que solo envía valores) se conserva la descripción existente en vez
+        de borrarla: antes cualquier guardado desde /admin/asistencia/
+        configuracion vaciaba la columna `descripcion` de todas las claves.
+        """
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """INSERT INTO configuracion (clave, valor, descripcion)
                    VALUES (%s, %s, %s)
-                   ON DUPLICATE KEY UPDATE valor = %s, descripcion = %s""",
+                   ON DUPLICATE KEY UPDATE valor = %s,
+                     descripcion = COALESCE(%s, descripcion)""",
                 (clave, valor, descripcion, valor, descripcion))
 
     @staticmethod

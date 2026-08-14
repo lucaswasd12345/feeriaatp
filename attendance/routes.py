@@ -7,7 +7,7 @@ Rutas del módulo Control de Asistencia.
 """
 import logging
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from flask import (Blueprint, render_template, request, jsonify, session,
                    redirect, url_for)
@@ -304,13 +304,9 @@ def consultar_estudiante():
 
 def _minutos_retraso(bloque):
     """Minutos de retraso si el escaneo ocurre después de la hora de inicio del bloque."""
+    # Bloque normaliza hora_inicio a datetime.time en su constructor
+    # (attendance.models._normalizar_hora); aquí siempre llega ya normalizada.
     inicio = bloque.hora_inicio
-    # mysql-connector devuelve columnas TIME como datetime.timedelta
-    if isinstance(inicio, timedelta):
-        segundos = int(inicio.total_seconds())
-        horas = segundos // 3600
-        minutos = (segundos % 3600) // 60
-        inicio = datetime.time(horas, minutos)
     ahora = datetime.now().time().replace(microsecond=0)
     diff = (datetime.combine(datetime.today(), ahora) -
             datetime.combine(datetime.today(), inicio)).total_seconds() / 60

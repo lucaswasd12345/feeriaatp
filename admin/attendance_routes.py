@@ -25,7 +25,8 @@ from auth.models import Usuario
 from attendance.models import (Alumno, Curso, Bloque, Asistencia,
                                Notificacion, CorreoEnviado, Escaneo,
                                Auditoria, Configuracion, Estadistica,
-                               dia_semana_hoy, hora_actual, hoy)
+                               dia_semana_hoy, hora_actual, hoy,
+                               validar_run, normalizar_run)
 from attendance.scheduler import ejecutar_todo
 from attendance import email_service
 
@@ -518,6 +519,11 @@ def crear_alumno():
         flash('El curso es obligatorio: cada alumno debe pertenecer a un curso.', 'error')
         return redirect(url_for('admin.listar_alumnos'))
 
+    if run and not validar_run(run):
+        flash('El RUN ingresado no es válido.', 'error')
+        return redirect(url_for('admin.listar_alumnos'))
+    run = normalizar_run(run) if run else run
+
     try:
         if not codigo_estudiante:
             codigo_estudiante = Alumno.generar_codigo_estudiante()
@@ -557,6 +563,11 @@ def editar_alumno(alumno_id):
     apoderado_email = request.form.get('apoderado_email', '').strip()
     apoderado_telefono = request.form.get('apoderado_telefono', '').strip()
     foto_base64 = request.form.get('foto_base64', '').strip() or alumno.foto_base64
+
+    if run and not validar_run(run):
+        flash('El RUN ingresado no es válido.', 'error')
+        return redirect(url_for('admin.listar_alumnos'))
+    run = normalizar_run(run) if run else run
 
     try:
         Alumno.actualizar(alumno_id, curso_id, run,
