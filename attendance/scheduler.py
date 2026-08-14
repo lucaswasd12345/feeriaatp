@@ -63,11 +63,14 @@ def ejecutar_corte_ingreso(fecha=None):
         return 0
 
     ausentes = Asistencia.asistencias_para_marcar_ausentes(fecha, bloque_ingreso.id)
+    # Una sola consulta para todos los alumnos en vez de Alumno.buscar_por_id()
+    # dentro del bucle (N+1: antes eran N consultas JOIN, una por ausente).
+    alumnos_por_id = Alumno.buscar_por_ids(ausentes)
     for alumno_id in ausentes:
         try:
             Asistencia.crear_estado(alumno_id, bloque_ingreso.id, fecha,
                                     'AUSENTE', inspector_id=None)
-            alumno = Alumno.buscar_por_id(alumno_id)
+            alumno = alumnos_por_id.get(alumno_id)
             if alumno and alumno.apoderado_email:
                 email_service.enviar_correo_ausencia(alumno, bloque_ingreso)
             else:
@@ -140,16 +143,26 @@ def ejecutar_detectar_fugas(fecha=None):
         return 0
 
     pendientes = Asistencia.pendientes_para_fuga(fecha, bloque.id, tolerancia)
+    # Una sola consulta para todos los alumnos en vez de Alumno.buscar_por_id()
+    # dentro del bucle (N+1: antes eran N consultas JOIN, una por pendiente).
+    alumnos_por_id = Alumno.buscar_por_ids([alumno_id for _, alumno_id in pendientes])
     fugas = 0
     for asistencia_id, alumno_id in pendientes:
         try:
             Asistencia.actualizar_estado(asistencia_id, 'POSIBLE_FUGA')
 
-            alumno = Alumno.buscar_por_id(alumno_id)
+            alumno = alumnos_por_id.get(alumno_id)
+            # _fuga_ya_notificada se re-consulta a propósito (no se puede
+            # traer junto a `pendientes` de antemano): protege contra que
+            # dos ejecuciones concurrentes del scheduler (hilo automático +
+            # botón "Ejecutar ahora") envíen el correo dos veces.
             if alumno and not _fuga_ya_notificada(alumno_id, bloque.id, fecha):
                 email_service.enviar_correo_fuga(alumno, bloque)
-                # Notificación en vivo para Inspectoría
-                mensaje = (f"{alumno.apoderado_nombre or 'Alumno'} ({_nombre_alumno(alumno)}) "
+                # Notificación en vivo para Inspectoría. alumno.usuario_nombre/
+                # usuario_apellido ya vienen del JOIN de Alumno.buscar_por_ids
+                # (antes _nombre_alumno() repetía esa misma consulta).
+                nombre_alumno = f"{alumno.usuario_nombre} {alumno.usuario_apellido}"
+                mensaje = (f"{alumno.apoderado_nombre or 'Alumno'} ({nombre_alumno}) "
                            f"no ingresó a la sala tras el recreo. Bloque: {bloque.nombre}. "
                            f"Estado: POSIBLE FUGA INTERNA.")
                 Notificacion.crear(alumno_id, 'POSIBLE_FUGA_INTERNA', mensaje)
@@ -170,14 +183,6 @@ def _fuga_ya_notificada(alumno_id, bloque_id, fecha):
             (alumno_id, bloque_id, fecha))
         row = cur.fetchone()
         return bool(row and row[0])
-
-
-def _nombre_alumno(alumno):
-    from database import db_cursor
-    with db_cursor() as cur:
-        cur.execute("SELECT nombre, apellido FROM usuarios WHERE id=%s", (alumno.usuario_id,))
-        row = cur.fetchone()
-        return f"{row[0]} {row[1]}" if row else f"ID {alumno.id}"
 
 
 def ejecutar_todo():

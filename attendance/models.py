@@ -12,6 +12,11 @@ from calendar import weekday
 
 from database import db_cursor
 
+# Sentinel para distinguir "parámetro opcional no pasado" de "se pasó None
+# a propósito" (p. ej. Asistencia.fugas_en_vivo(bloque=...), donde None es
+# un valor legítimo: fuera de horario, sin bloque activo).
+_SIN_BLOQUE = object()
+
 
 # ---------------------------------------------------------------------------
 # Utilidades de fechas
@@ -365,6 +370,21 @@ class Alumno:
         with db_cursor(dictionary=True) as cur:
             cur.execute(_ALUMNO_JOIN + " WHERE a.id = %s", (alumno_id,))
             return _fila_a_alumno(cur.fetchone())
+
+    @staticmethod
+    def buscar_por_ids(alumno_ids):
+        """Carga varios alumnos en una sola consulta (evita N+1 en bucles).
+
+        Devuelve un dict {id: Alumno} para lookup O(1); ids no encontrados
+        simplemente no aparecen en el resultado.
+        """
+        ids = list({i for i in alumno_ids if i is not None})
+        if not ids:
+            return {}
+        with db_cursor(dictionary=True) as cur:
+            marcadores = ','.join(['%s'] * len(ids))
+            cur.execute(_ALUMNO_JOIN + f" WHERE a.id IN ({marcadores})", tuple(ids))
+            return {row['id']: _fila_a_alumno(row) for row in cur.fetchall()}
 
     @staticmethod
     def buscar_por_usuario_qr(contenido_qr):
@@ -742,7 +762,7 @@ class Asistencia:
             return cur.fetchall()
 
     @staticmethod
-    def fugas_en_vivo(fecha, umbral_minutos=15):
+    def fugas_en_vivo(fecha, umbral_minutos=15, bloque=_SIN_BLOQUE):
         """Posibles fugas internas según la regla en vivo + fugas del scheduler.
 
         La regla en vivo SOLO aplica durante un bloque de clase (tipo 'bloque'):
@@ -754,9 +774,16 @@ class Asistencia:
 
         Se complementa con las fugas ya marcadas por el scheduler (estado
         POSIBLE_FUGA), sin duplicarlas.
+
+        ``bloque``: si el llamador ya consultó Bloque.bloque_actual() para
+        otro fin, puede pasarlo aquí (incluyendo None si ya sabe que no hay
+        bloque activo) y se evita repetir esa consulta. Se usa un sentinel
+        propio en vez de None porque None es un valor legítimo (fuera de
+        horario) y no debe disparar una nueva consulta.
         """
-        with db_cursor(dictionary=True) as cur:
+        if bloque is _SIN_BLOQUE:
             bloque = Bloque.bloque_actual(dia_semana_hoy(), hora_actual())
+        with db_cursor(dictionary=True) as cur:
             filas = []
             if bloque and bloque.tipo == 'bloque':
                 hora_inicio = bloque.hora_inicio.strftime('%H:%M:%S')

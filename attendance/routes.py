@@ -14,7 +14,7 @@ from flask import (Blueprint, render_template, request, jsonify, session,
 
 from . import attendance_bp
 from .models import (Alumno, Bloque, Asistencia, Escaneo, Configuracion,
-                     Curso, dia_semana_hoy, hora_actual, hoy)
+                     dia_semana_hoy, hora_actual, hoy)
 from auth.decorators import inspector_required
 from auth.models import Usuario, CodigoQR
 
@@ -220,12 +220,10 @@ def _payload_alumno(alumno, usuario, codigo_qr, bloque, estado=None, minutos_ret
                else (_minutos_retraso(bloque) if bloque else 0))
     
     # Curso (el curso es obligatorio; nunca mostrar "Sin curso asignado"
-    # cuando el alumno ya tiene uno). Se usa nombre_curso (p. ej. "3° Medio B").
-    if alumno and alumno.curso_id:
-        curso = Curso.obtener(alumno.curso_id)
-        curso_str = curso.str if curso else 'Sin curso asignado'
-    else:
-        curso_str = 'Sin curso asignado'
+    # cuando el alumno ya tiene uno). alumno.curso_nombre ya viene del JOIN
+    # de Alumno.buscar_por_usuario_id: evita una consulta a cursos aparte
+    # en el camino más frecuente de todo el sistema (cada escaneo de QR).
+    curso_str = alumno.curso_nombre if alumno and alumno.curso_nombre else 'Sin curso asignado'
 
     payload = {
         'id': alumno.id if alumno else usuario.id,
@@ -263,10 +261,15 @@ def _payload_alumno(alumno, usuario, codigo_qr, bloque, estado=None, minutos_ret
         }
 
     if alumno:
-        asistencias = Asistencia.contar_presentes_totales(alumno.id)
-        porcentaje = Asistencia.porcentaje_asistencia(alumno.id)
+        # presentes/total se calculan una sola vez cada uno (antes se pedía
+        # contar_presentes_totales() aquí Y otra vez dentro de
+        # porcentaje_asistencia(): la misma consulta dos veces en cada
+        # escaneo de QR).
+        presentes = Asistencia.contar_presentes_totales(alumno.id)
+        total = Asistencia.contar_total_alumno(alumno.id)
+        porcentaje = round((presentes / total) * 100) if total else None
         ultima = Asistencia.ultima_asistencia_x_fecha(alumno.id)
-        payload['asistencias'] = asistencias
+        payload['asistencias'] = presentes
         payload['porcentaje'] = (f'{porcentaje}%' if porcentaje is not None
                                  else 'Sin datos de asistencia')
         payload['ultima_asistencia'] = (ultima.strftime('%d/%m/%Y') if ultima

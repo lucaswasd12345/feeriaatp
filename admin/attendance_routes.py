@@ -73,7 +73,7 @@ def dashboard_asistencia():
         'presentes': resumen['PRESENTE'],
         'ausentes': resumen['AUSENTE'],
         'pendientes': resumen['PENDIENTE'],
-        'fugas': len(Asistencia.fugas_en_vivo(fecha, umbral_fuga)),
+        'fugas': len(Asistencia.fugas_en_vivo(fecha, umbral_fuga, bloque=bloque)),
         'retrasos': resumen['RETRASOS'],
         'correos_hoy': CorreoEnviado.contar_hoy(),
         'escaneos_hoy': Escaneo.contar_hoy(),
