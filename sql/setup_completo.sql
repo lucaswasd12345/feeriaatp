@@ -6,11 +6,16 @@
 -- con TODAS sus columnas, índices y datos semilla (admin, cursos, bloques,
 -- configuración).
 --
--- Fuente de las tablas/columnas: rastreo de los .py del proyecto.
+-- Fuente de las tablas/columnas: rastreo de los .py del proyecto. Esquema
+-- optimizado (ver sql/12_optimizacion_bd.sql para el detalle y el porqué de
+-- cada cambio frente a versiones anteriores: sin cursos.nombre_curso
+-- duplicada, codigos_qr.contenido VARCHAR+UNIQUE, sin índice redundante en
+-- asistencias, con CHECK constraints de integridad).
 -- Diseñado para INSTALACIÓN NUEVA (base vacía o inexistente). Si la base ya
 -- existe con las mismas tablas, los CREATE TABLE/INSERT se omiten sin error;
--- los CREATE INDEX sí fallarían por nombre duplicado (usar los scripts de
--- migración de sql/ y database/ para bases existentes).
+-- los CREATE INDEX sí fallarían por nombre duplicado (para una base
+-- existente, aplicar en orden los scripts de sql/ y database/, terminando
+-- con sql/12_optimizacion_bd.sql).
 --
 -- Requisito: usuario MySQL con permisos de CREATE DATABASE.
 -- Ejecutar:  mysql -u root -p < sql/setup_completo.sql
@@ -50,33 +55,33 @@ CREATE INDEX idx_usuarios_nombre_apellido ON usuarios(nombre, apellido);
 -- 2. TABLA codigos_qr
 -- Usada por: auth/models.py (CodigoQR), attendance/routes.py (buscar_por_contenido).
 -- Columnas: id, usuario_id, nombre, contenido, imagen_base64, created_at
+-- contenido es VARCHAR(255) UNIQUE (siempre un UUID de 36 caracteres):
+-- CodigoQR.buscar_por_contenido() ya asume que es único (usa LIMIT 1); antes
+-- solo tenía un índice de prefijo no-único sobre un TEXT.
 -- ==========================================================================
 CREATE TABLE IF NOT EXISTS codigos_qr (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NOT NULL,
     nombre VARCHAR(100) NOT NULL,
-    contenido TEXT NOT NULL,
+    contenido VARCHAR(255) NOT NULL,
     imagen_base64 LONGTEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_codigos_qr_usuario UNIQUE (usuario_id),
+    CONSTRAINT uq_codigos_qr_contenido UNIQUE (contenido),
     CONSTRAINT fk_codigos_qr_usuario FOREIGN KEY (usuario_id)
         REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Índice para búsquedas rápidas por contenido (UUID del QR). Prefix 100 por ser TEXT.
-CREATE INDEX idx_codigos_qr_contenido ON codigos_qr(contenido(100));
-
 -- ==========================================================================
 -- 3. TABLA cursos
 -- Usada por: attendance/models.py (Curso).
--- Columnas: id, nombre, nivel, paralelo, nombre_curso, activo, created_at
+-- Columnas: id, nombre, nivel, paralelo, activo, created_at
 -- ==========================================================================
 CREATE TABLE IF NOT EXISTS cursos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     nivel VARCHAR(50) NOT NULL,
     paralelo VARCHAR(10) NULL,
-    nombre_curso VARCHAR(100) NULL,
     activo TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_cursos_nombre UNIQUE (nombre)
@@ -136,7 +141,9 @@ CREATE TABLE IF NOT EXISTS bloques (
     orden SMALLINT NOT NULL DEFAULT 0,
     activo TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_bloques_dia_tipo_orden UNIQUE (dia_semana, tipo, orden)
+    CONSTRAINT uq_bloques_dia_tipo_orden UNIQUE (dia_semana, tipo, orden),
+    CONSTRAINT chk_bloque_dia_semana CHECK (dia_semana IS NULL OR dia_semana BETWEEN 0 AND 6),
+    CONSTRAINT chk_bloque_horas CHECK (hora_fin > hora_inicio)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX idx_bloques_dia ON bloques(dia_semana, orden);
@@ -147,7 +154,14 @@ CREATE INDEX idx_bloques_dia ON bloques(dia_semana, orden);
 -- estado: PRESENTE | AUSENTE | PENDIENTE | POSIBLE_FUGA.
 -- UNIQUE(alumno_id, bloque_id, fecha) -> impide doble escaneo por bloque/día.
 -- Columnas: id, alumno_id, curso_id, bloque_id, fecha, hora, estado,
---           minutos_retraso, inspector_id, fuga_notificada, created_at
+--           minutos_retraso, inspector_id, fuga_notificada, justificacion,
+--           created_at
+-- curso_id es una denormalización intencional (no un duplicado a limpiar):
+-- conserva el curso del alumno AL MOMENTO del registro, aunque después
+-- cambie de curso (ver sql/06_coherencia_cursos_bloques.sql).
+-- No hay índice separado sobre alumno_id: uq_asistencia_alumno_bloque
+-- (alumno_id, bloque_id, fecha) ya cubre búsquedas por alumno_id solo
+-- (prefijo izquierdo del índice compuesto).
 -- ==========================================================================
 CREATE TABLE IF NOT EXISTS asistencias (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -161,6 +175,7 @@ CREATE TABLE IF NOT EXISTS asistencias (
     minutos_retraso INT NULL DEFAULT 0,
     inspector_id INT NULL,
     fuga_notificada TINYINT(1) NOT NULL DEFAULT 0,
+    justificacion TEXT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_asistencia_alumno_bloque UNIQUE (alumno_id, bloque_id, fecha),
     CONSTRAINT fk_asist_alumno FOREIGN KEY (alumno_id)
@@ -170,12 +185,12 @@ CREATE TABLE IF NOT EXISTS asistencias (
     CONSTRAINT fk_asist_bloque FOREIGN KEY (bloque_id)
         REFERENCES bloques(id) ON DELETE SET NULL,
     CONSTRAINT fk_asist_inspector FOREIGN KEY (inspector_id)
-        REFERENCES usuarios(id) ON DELETE SET NULL
+        REFERENCES usuarios(id) ON DELETE SET NULL,
+    CONSTRAINT chk_asist_retraso CHECK (minutos_retraso IS NULL OR minutos_retraso >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX idx_asist_fecha ON asistencias(fecha);
 CREATE INDEX idx_asist_estado_fecha ON asistencias(estado, fecha);
-CREATE INDEX idx_asist_alumno ON asistencias(alumno_id);
 CREATE INDEX idx_asist_curso ON asistencias(curso_id);
 
 -- ==========================================================================
@@ -296,25 +311,25 @@ ON DUPLICATE KEY UPDATE
     rol = 'administrador';
 
 -- 12.2 Los 18 cursos oficiales del colegio (7° Básico a 4° Medio, paralelos A/B/C).
-INSERT IGNORE INTO cursos (nombre, nivel, paralelo, nombre_curso, activo) VALUES
-    ('7° Básico A',  '7° Básico',  'A', '7° Básico A',  1),
-    ('7° Básico B',  '7° Básico',  'B', '7° Básico B',  1),
-    ('7° Básico C',  '7° Básico',  'C', '7° Básico C',  1),
-    ('8° Básico A',  '8° Básico',  'A', '8° Básico A',  1),
-    ('8° Básico B',  '8° Básico',  'B', '8° Básico B',  1),
-    ('8° Básico C',  '8° Básico',  'C', '8° Básico C',  1),
-    ('1° Medio A',   '1° Medio',   'A', '1° Medio A',   1),
-    ('1° Medio B',   '1° Medio',   'B', '1° Medio B',   1),
-    ('1° Medio C',   '1° Medio',   'C', '1° Medio C',   1),
-    ('2° Medio A',   '2° Medio',   'A', '2° Medio A',   1),
-    ('2° Medio B',   '2° Medio',   'B', '2° Medio B',   1),
-    ('2° Medio C',   '2° Medio',   'C', '2° Medio C',   1),
-    ('3° Medio A',   '3° Medio',   'A', '3° Medio A',   1),
-    ('3° Medio B',   '3° Medio',   'B', '3° Medio B',   1),
-    ('3° Medio C',   '3° Medio',   'C', '3° Medio C',   1),
-    ('4° Medio A',   '4° Medio',   'A', '4° Medio A',   1),
-    ('4° Medio B',   '4° Medio',   'B', '4° Medio B',   1),
-    ('4° Medio C',   '4° Medio',   'C', '4° Medio C',   1);
+INSERT IGNORE INTO cursos (nombre, nivel, paralelo, activo) VALUES
+    ('7° Básico A',  '7° Básico',  'A', 1),
+    ('7° Básico B',  '7° Básico',  'B', 1),
+    ('7° Básico C',  '7° Básico',  'C', 1),
+    ('8° Básico A',  '8° Básico',  'A', 1),
+    ('8° Básico B',  '8° Básico',  'B', 1),
+    ('8° Básico C',  '8° Básico',  'C', 1),
+    ('1° Medio A',   '1° Medio',   'A', 1),
+    ('1° Medio B',   '1° Medio',   'B', 1),
+    ('1° Medio C',   '1° Medio',   'C', 1),
+    ('2° Medio A',   '2° Medio',   'A', 1),
+    ('2° Medio B',   '2° Medio',   'B', 1),
+    ('2° Medio C',   '2° Medio',   'C', 1),
+    ('3° Medio A',   '3° Medio',   'A', 1),
+    ('3° Medio B',   '3° Medio',   'B', 1),
+    ('3° Medio C',   '3° Medio',   'C', 1),
+    ('4° Medio A',   '4° Medio',   'A', 1),
+    ('4° Medio B',   '4° Medio',   'B', 1),
+    ('4° Medio C',   '4° Medio',   'C', 1);
 
 -- 12.3 Bloques horarios de la jornada (lunes a viernes, dia_semana 0-4).
 --      Jornada: Ingreso 08:00-08:30, Bloque 08:30-09:50, Recreo, Bloque,

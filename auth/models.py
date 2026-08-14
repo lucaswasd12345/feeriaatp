@@ -41,9 +41,21 @@ class Usuario:
 
     @staticmethod
     def buscar_por_username_o_email(username_o_email):
+        """Busca por username o email (usada en cada intento de login).
+
+        UNION de dos búsquedas indexadas en vez de un OR entre columnas con
+        UNIQUE KEY distintas: con OR, MySQL no siempre usa ningún índice y
+        cae a un escaneo completo de la tabla (verificado con EXPLAIN en
+        MySQL 8.0: type=ALL); con UNION, cada mitad es una búsqueda directa
+        por índice (type=const).
+        """
         with db_cursor(dictionary=True) as cur:
-            cur.execute("SELECT * FROM usuarios WHERE username = %s OR email = %s",
-                       (username_o_email, username_o_email))
+            cur.execute(
+                """SELECT * FROM usuarios WHERE username = %s
+                   UNION
+                   SELECT * FROM usuarios WHERE email = %s
+                   LIMIT 1""",
+                (username_o_email, username_o_email))
             resultado = cur.fetchone()
             return Usuario(**resultado) if resultado else None
 

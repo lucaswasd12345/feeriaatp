@@ -168,10 +168,14 @@ Ejecutar los scripts SQL en orden (desde MySQL CLI o cliente):
 6. `sql/attendance_schema.sql` — tablas del módulo de asistencia, amplía el rol a `inspector` e índices.
 7. `sql/attendance_seed.sql` — datos semilla: cursos de ejemplo, bloques horarios (Lun-Vie) y configuración inicial.
 
-> **Bases existentes:** aplica `sql/10_correcciones.sql` para añadir la columna `usuarios.activo`
-> (soft delete), corregir el hash del admin por defecto (`admin` / `Admin123!`) y alinear los
-> bloques horarios al horario canónico con índice único `(dia_semana, tipo, orden)`.
-> Idempotente, puede ejecutarse varias veces.
+> **Instalación nueva más simple:** `sql/setup_completo.sql` crea la base y todas las tablas
+> (esquema ya optimizado) en una sola ejecución, como alternativa a los pasos 1-7.
+
+> **Bases existentes:** aplica en orden `sql/10_correcciones.sql` (columna `usuarios.activo`,
+> corrige el hash del admin por defecto y alinea los bloques horarios), `sql/11_justificacion_ausencias.sql`
+> (columna `asistencias.justificacion`) y `sql/12_optimizacion_bd.sql` (elimina la columna duplicada
+> `cursos.nombre_curso`, corrige el tipo de `codigos_qr.contenido`, quita un índice redundante y
+> agrega CHECK constraints de integridad). Todos son idempotentes, pueden ejecutarse varias veces.
 
 ### 6. Configurar el módulo de asistencia (pasos iniciales)
 

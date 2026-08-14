@@ -123,39 +123,33 @@ class Configuracion:
 # CURSO
 # ---------------------------------------------------------------------------
 class Curso:
-    """Curso del colegio. Estructura: id, nivel, paralelo, nombre_curso, activo.
+    """Curso del colegio. Estructura: id, nombre, nivel, paralelo, activo."""
 
-    Se conserva la columna ``nombre`` (sinónimo de ``nombre_curso``) para
-    compatibilidad con consultas existentes.
-    """
-
-    def __init__(self, id, nombre, nivel, paralelo=None, nombre_curso=None,
-                 activo=1, created_at=None):
+    def __init__(self, id, nombre, nivel, paralelo=None, activo=1, created_at=None):
         self.id = id
-        self.nombre = nombre or nombre_curso
+        self.nombre = nombre
         self.nivel = nivel
         self.paralelo = paralelo
-        self.nombre_curso = nombre_curso or nombre or nivel
         self.activo = activo
         self.created_at = created_at
 
     @property
     def str(self):
         """Nombre presentable del curso, p. ej. '3° Medio B'."""
-        return self.nombre_curso or self.nombre or f"{self.nivel} {self.paralelo or ''}".strip()
+        return self.nombre or f"{self.nivel} {self.paralelo or ''}".strip()
 
     @staticmethod
-    def crear(nombre, nivel, paralelo=None, nombre_curso=None):
+    def crear(nombre, nivel, paralelo=None):
         with db_cursor(commit=True) as cur:
             cur.execute(
-                "INSERT INTO cursos (nombre, nivel, paralelo, nombre_curso) VALUES (%s, %s, %s, %s)",
-                (nombre_curso or nombre, nivel, paralelo, nombre_curso or nombre))
+                "INSERT INTO cursos (nombre, nivel, paralelo) VALUES (%s, %s, %s)",
+                (nombre, nivel, paralelo))
             return cur.lastrowid
 
     @staticmethod
     def listar_todos():
         with db_cursor(dictionary=True) as cur:
-            cur.execute("SELECT * FROM cursos ORDER BY nivel, paralelo, nombre_curso")
+            cur.execute("SELECT * FROM cursos ORDER BY nivel, paralelo, nombre")
             return [Curso(**r) for r in cur.fetchall()]
 
     @staticmethod
@@ -182,15 +176,12 @@ class Curso:
             return Curso(**row) if row else None
 
     @staticmethod
-    def actualizar(curso_id, nombre, nivel, paralelo=None, nombre_curso=None, activo=1):
-        """Actualiza los datos de un curso (usa nombre_curso como nombre mostrable)."""
+    def actualizar(curso_id, nombre, nivel, paralelo=None, activo=1):
+        """Actualiza los datos de un curso."""
         with db_cursor(commit=True) as cur:
             cur.execute(
-                """UPDATE cursos
-                   SET nombre=%s, nivel=%s, paralelo=%s, nombre_curso=%s, activo=%s
-                   WHERE id=%s""",
-                (nombre_curso or nombre, nivel, paralelo or None,
-                 nombre_curso or nombre, activo, curso_id))
+                "UPDATE cursos SET nombre=%s, nivel=%s, paralelo=%s, activo=%s WHERE id=%s",
+                (nombre, nivel, paralelo or None, activo, curso_id))
             return cur.rowcount > 0
 
     @staticmethod

@@ -635,7 +635,7 @@ def editar_curso(curso_id):
         flash('Nombre y nivel son obligatorios.', 'error')
         return redirect(url_for('admin.listar_alumnos'))
     try:
-        Curso.actualizar(curso_id, nombre, nivel, paralelo, nombre, activo)
+        Curso.actualizar(curso_id, nombre, nivel, paralelo, activo)
         Auditoria.registrar(session['user_id'], 'EDITAR_CURSO',
                             f"#{curso_id} {nombre} ({nivel})",
                             request.remote_addr)
