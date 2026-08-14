@@ -86,6 +86,9 @@
                 <a href="{{ url_for('admin.asistencia_por_curso') }}" class="stt-btn stt-btn-outline-blue">
                     <i class="fa-solid fa-book-open me-1"></i> Por curso
                 </a>
+                <a href="{{ url_for('admin.alumnos_en_riesgo') }}" class="stt-btn stt-btn-outline-blue">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Riesgo de repitencia
+                </a>
                 <form method="POST" action="{{ url_for('admin.ejecutar_procesos') }}" onsubmit="return confirm('¿Ejecutar ahora los procesos automáticos (ausentes, pendientes, fugas)?');">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <button class="stt-btn stt-btn-amber" type="submit">

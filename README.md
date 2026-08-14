@@ -76,9 +76,11 @@ Módulo que evoluciona SmartPass hacia el control de asistencia escolar y la det
 - **Restricción de ingreso (08:30)**: el scheduler marca `AUSENTE` a quien no ingresó, envía correo automático al apoderado y guarda el historial del correo.
 - **Control post-recreo**: marca `PENDIENTE` a los presentes del ingreso que no escanean el nuevo bloque; pasada la tolerancia configurada, registra `POSIBLE FUGA INTERNA`.
 - **Notificaciones automáticas**: al detectar fuga envía correo al apoderado y genera una notificación en vivo para Inspectoría (panel administrativo).
-- **Historial**: escaneos con fecha, hora, curso, bloque, inspector, estado, minutos de retraso, incidentes y correos enviados.
+- **Historial**: escaneos con fecha, hora, curso, bloque, inspector, estado, minutos de retraso, incidentes y correos enviados; filtrable por fecha, estado, alumno **y curso**.
 - **Dashboard administrativo** (`/admin/asistencia`): presentes, ausentes, pendientes, fugas, correos enviados hoy, escaneos y gráficos por curso, por nivel, y asistencia diaria/semanal/mensual (Chart.js).
-- **Configuración** (`/admin/asistencia/configuracion`): hora límite de ingreso, duración de bloques/recreos, tolerancia para ingresar a clases, activar/desactivar correos, parámetros SMTP y plantillas de correo.
+- **Alumnos en riesgo de repitencia** (`/admin/asistencia/riesgo`): lista a los alumnos bajo un % de asistencia configurable (umbral por defecto 85%), con acceso directo al correo del apoderado y al historial de cada uno.
+- **Mi Asistencia** (`/mi-asistencia`, vista del alumno): historial propio, resumen de asistencia y un gráfico de tendencia de los últimos 30 días de ingreso.
+- **Configuración** (`/admin/asistencia/configuracion`): hora límite de ingreso, duración de bloques/recreos, tolerancia para ingresar a clases, umbral de riesgo de repitencia, activar/desactivar correos, parámetros SMTP y plantillas de correo.
 - **Roles**: nuevo rol `inspector` (acceso al escáner). Se asigna desde la gestión de usuarios como admin.
 - **Seguridad**: se impide el doble registro por bloque (`UNIQUE(alumno,bloque,fecha)` + validación), se validan QR inválidos/inexistentes y se registran todos los intentos (`escaneos`) y acciones administrativas (`auditoria`).
 - **Escalabilidad**: el lector está desacoplado del dominio de asistencia, lo que permite añadir en el futuro NFC/RFID/reconocimiento facial/correos push sustituyendo la fuente del identificador.
@@ -173,9 +175,10 @@ Ejecutar los scripts SQL en orden (desde MySQL CLI o cliente):
 
 > **Bases existentes:** aplica en orden `sql/10_correcciones.sql` (columna `usuarios.activo`,
 > corrige el hash del admin por defecto y alinea los bloques horarios), `sql/11_justificacion_ausencias.sql`
-> (columna `asistencias.justificacion`) y `sql/12_optimizacion_bd.sql` (elimina la columna duplicada
+> (columna `asistencias.justificacion`), `sql/12_optimizacion_bd.sql` (elimina la columna duplicada
 > `cursos.nombre_curso`, corrige el tipo de `codigos_qr.contenido`, quita un índice redundante y
-> agrega CHECK constraints de integridad). Todos son idempotentes, pueden ejecutarse varias veces.
+> agrega CHECK constraints de integridad) y `sql/13_alumnos_en_riesgo.sql` (siembra la configuración
+> del umbral de riesgo de repitencia; no cambia el esquema). Todos son idempotentes.
 
 ### 6. Configurar el módulo de asistencia (pasos iniciales)
 

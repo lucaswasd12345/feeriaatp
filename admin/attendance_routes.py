@@ -253,9 +253,10 @@ def historial_asistencia():
     fecha = request.args.get('fecha', '').strip() or None
     estado = request.args.get('estado', '').strip() or None
     alumno_id = request.args.get('alumno_id', type=int)
+    curso_id = request.args.get('curso_id', type=int)
 
-    registros = Asistencia.listar_historial(offset, limite, fecha, estado, alumno_id)
-    total = Asistencia.contar_historial(fecha, estado, alumno_id)
+    registros = Asistencia.listar_historial(offset, limite, fecha, estado, alumno_id, curso_id)
+    total = Asistencia.contar_historial(fecha, estado, alumno_id, curso_id)
     total_paginas = max(1, ceil(total / limite))
 
     correos = CorreoEnviado.listar(20)
@@ -264,6 +265,7 @@ def historial_asistencia():
     # Selector de alumno para el filtro + datos del alumno filtrado (banner).
     alumnos_opciones = Alumno.listar_todos()
     alumno_seleccionado = Alumno.buscar_por_id(alumno_id) if alumno_id else None
+    cursos_opciones = Curso.listar_todos()
 
     return render_template('admin/asistencia_historial.html',
                            registros=registros,
@@ -275,8 +277,10 @@ def historial_asistencia():
                            fecha=fecha or '',
                            estado=estado or '',
                            alumno_id=alumno_id,
+                           curso_id=curso_id,
                            alumnos_opciones=alumnos_opciones,
-                           alumno_seleccionado=alumno_seleccionado)
+                           alumno_seleccionado=alumno_seleccionado,
+                           cursos_opciones=cursos_opciones)
 
 
 @admin_bp.route('/asistencia/historial/exportar')
@@ -290,8 +294,9 @@ def exportar_historial_csv():
     fecha = request.args.get('fecha', '').strip() or None
     estado = request.args.get('estado', '').strip() or None
     alumno_id = request.args.get('alumno_id', type=int)
+    curso_id = request.args.get('curso_id', type=int)
 
-    registros = Asistencia.listar_historial(0, 500000, fecha, estado, alumno_id)
+    registros = Asistencia.listar_historial(0, 500000, fecha, estado, alumno_id, curso_id)
 
     salida = io.StringIO()
     salida.write('\ufeff')
@@ -437,6 +442,28 @@ def asistencia_por_curso():
                            curso_id=curso_id,
                            fecha=fecha,
                            filas=filas)
+
+
+# ---------------------------------------------------------------------------
+# ALUMNOS EN RIESGO (repitencia por inasistencia)
+# ---------------------------------------------------------------------------
+@admin_bp.route('/asistencia/riesgo')
+@admin_required
+def alumnos_en_riesgo():
+    """Alumnos con % de asistencia bajo el umbral configurado.
+
+    Reutiliza Asistencia.listar_riesgo() (misma definición de % que ve el
+    propio alumno en su panel) y el umbral configurable en
+    /admin/asistencia/configuracion (clave `umbral_riesgo_asistencia`,
+    mismo patrón que `minutos_umbral_fuga_interna`).
+    """
+    umbral = Configuracion.obtener('umbral_riesgo_asistencia', '85')
+    try:
+        umbral = int(umbral or 85)
+    except (TypeError, ValueError):
+        umbral = 85
+    alumnos = Asistencia.listar_riesgo(umbral)
+    return render_template('admin/asistencia_riesgo.html', alumnos=alumnos, umbral=umbral)
 
 
 # ---------------------------------------------------------------------------
@@ -821,7 +848,7 @@ def configuracion_asistencia():
 def guardar_configuracion():
     campos = [
         'hora_limite_ingreso', 'duracion_bloque', 'duracion_recreo',
-        'tiempo_maximo_ingreso_clases', 'notificaciones_activas',
+        'tiempo_maximo_ingreso_clases', 'umbral_riesgo_asistencia', 'notificaciones_activas',
         'smtp_host', 'smtp_port', 'smtp_user', 'smtp_password', 'smtp_from',
         'plantilla_correo_ausencia', 'plantilla_correo_fuga',
     ]

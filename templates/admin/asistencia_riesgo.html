@@ -1,0 +1,73 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Alumnos en Riesgo{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block admin_content %}
+<div class="attd-admin">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger-color)"></i> Alumnos en Riesgo de Repitencia</h2>
+        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+    </div>
+    <p class="text-muted mb-4">
+        Alumnos con menos del <strong>{{ umbral }}%</strong> de asistencia acumulada
+        (<a href="{{ url_for('admin.configuracion_asistencia') }}">ajustar umbral</a>).
+        Se calcula igual que el porcentaje que ve cada alumno en su propio panel.
+        <span class="badge bg-light text-dark border">{{ alumnos|length }} alumno{{ 's' if alumnos|length != 1 }}</span>
+    </p>
+
+    <div class="card attd-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table attd-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Alumno</th>
+                        <th>Curso</th>
+                        <th>RUN</th>
+                        <th>Asistencia</th>
+                        <th>Apoderado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in alumnos %}
+                    <tr>
+                        <td><strong>{{ a.alumno_nombre }} {{ a.alumno_apellido }}</strong></td>
+                        <td>{{ a.curso_nombre or 'Sin curso' }}</td>
+                        <td><span class="attd-mono">{{ a.run or 'Sin RUN' }}</span></td>
+                        <td>
+                            <span class="badge {{ 'bg-danger' if a.porcentaje < 70 else 'bg-warning text-dark' }}">
+                                {{ a.porcentaje }}%
+                            </span>
+                            <small class="text-muted">({{ a.presentes }}/{{ a.total }})</small>
+                        </td>
+                        <td>
+                            {% if a.apoderado_email %}
+                                <small>{{ a.apoderado_nombre or '' }}<br>{{ a.apoderado_email }}</small>
+                            {% else %}
+                                <small class="text-muted">Sin correo registrado</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('admin.historial_asistencia', alumno_id=a.alumno_id) }}"
+                               class="btn btn-sm btn-outline-primary" title="Ver historial">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">
+                        <i class="fa-solid fa-circle-check text-success"></i>
+                        Ningún alumno está bajo el {{ umbral }}% de asistencia.
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

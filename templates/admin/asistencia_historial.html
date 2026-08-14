@@ -12,7 +12,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <h2 class="attd-h2 mb-0"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary-color)"></i> Historial de Asistencia <small class="text-muted fs-6">({{ total }} registros)</small></h2>
         <div class="d-flex gap-2">
-            <a href="{{ url_for('admin.exportar_historial_csv', fecha=fecha, estado=estado, alumno_id=alumno_id) }}" class="btn btn-outline-success" title="Exportar los registros filtrados a CSV"><i class="fa-solid fa-file-csv"></i> Exportar CSV</a>
+            <a href="{{ url_for('admin.exportar_historial_csv', fecha=fecha, estado=estado, alumno_id=alumno_id, curso_id=curso_id) }}" class="btn btn-outline-success" title="Exportar los registros filtrados a CSV"><i class="fa-solid fa-file-csv"></i> Exportar CSV</a>
             <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
         </div>
     </div>
@@ -47,9 +47,17 @@
             </select>
         </div>
         <div class="col-auto">
+            <select name="curso_id" class="form-select" title="Filtrar por curso">
+                <option value="">Todos los cursos</option>
+                {% for c in cursos_opciones %}
+                <option value="{{ c.id }}" {{ 'selected' if curso_id == c.id }}>{{ c.str }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
             <button class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filtrar</button>
         </div>
-        {% if fecha or estado or alumno_id %}
+        {% if fecha or estado or alumno_id or curso_id %}
         <div class="col-auto">
             <a href="{{ url_for('admin.historial_asistencia') }}" class="btn btn-outline-secondary">Limpiar</a>
         </div>
@@ -136,17 +144,17 @@
             <nav>
                 <ul class="pagination pagination-sm mb-0 justify-content-center">
                     {% if pagina > 1 %}
-                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=pagina-1, fecha=fecha, estado=estado, alumno_id=alumno_id) }}">&laquo;</a></li>
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=pagina-1, fecha=fecha, estado=estado, alumno_id=alumno_id, curso_id=curso_id) }}">&laquo;</a></li>
                     {% endif %}
                     {% for p in range(1, total_paginas + 1) %}
                         {% if p == pagina %}
                         <li class="page-item active"><span class="page-link">{{ p }}</span></li>
                         {% elif p <= 3 or p > total_paginas - 3 or (p >= pagina - 1 and p <= pagina + 1) %}
-                        <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=p, fecha=fecha, estado=estado, alumno_id=alumno_id) }}">{{ p }}</a></li>
+                        <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=p, fecha=fecha, estado=estado, alumno_id=alumno_id, curso_id=curso_id) }}">{{ p }}</a></li>
                         {% endif %}
                     {% endfor %}
                     {% if pagina < total_paginas %}
-                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=pagina+1, fecha=fecha, estado=estado, alumno_id=alumno_id) }}">&raquo;</a></li>
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=pagina+1, fecha=fecha, estado=estado, alumno_id=alumno_id, curso_id=curso_id) }}">&raquo;</a></li>
                     {% endif %}
                 </ul>
             </nav>

@@ -51,6 +51,18 @@
         </div>
     </div>
 
+    <!-- Tendencia -->
+    <div class="card attd-card shadow-sm mb-4">
+        <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-chart-column"></i> Tendencia (últimos 30 días de ingreso)</h6></div>
+        <div class="card-body">
+            {% if tendencia %}
+            <canvas id="chartTendencia" height="90"></canvas>
+            {% else %}
+            <p class="text-muted mb-0 text-center py-2">Aún no hay suficientes registros para mostrar una tendencia.</p>
+            {% endif %}
+        </div>
+    </div>
+
     <!-- Historial -->
     <div class="card attd-card shadow-sm">
         <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-clock-rotate-left"></i> Historial de escaneos</h6></div>
@@ -113,4 +125,42 @@
         {% endif %}
     </div>
 </div>
+
+{% if tendencia %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var TENDENCIA = {{ tendencia | tojson | safe }};
+    var COLORES = { PRESENTE: '#00948B', AUSENTE: '#DC2626', PENDIENTE: '#D97706', POSIBLE_FUGA: '#EA580C' };
+    var VALORES = { PRESENTE: 1, AUSENTE: 0.15, PENDIENTE: 0.5, POSIBLE_FUGA: 0.3 };
+    new Chart(document.getElementById('chartTendencia'), {
+        type: 'bar',
+        data: {
+            labels: TENDENCIA.map(function (d) { return d.fecha; }),
+            datasets: [{
+                label: 'Ingreso',
+                data: TENDENCIA.map(function (d) { return VALORES[d.estado] || 0.15; }),
+                backgroundColor: TENDENCIA.map(function (d) { return COLORES[d.estado] || '#94A3B8'; }),
+                borderRadius: 4,
+                maxBarThickness: 28,
+            }],
+        },
+        options: {
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function (ctx) { return TENDENCIA[ctx.dataIndex].estado; },
+                    },
+                },
+            },
+            scales: {
+                y: { display: false, min: 0, max: 1 },
+                x: { grid: { display: false } },
+            },
+        },
+    });
+})();
+</script>
+{% endif %}
 {% endblock %}

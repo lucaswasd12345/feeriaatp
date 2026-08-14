@@ -40,6 +40,12 @@
                                 <input type="number" name="tiempo_maximo_ingreso_clases" class="form-control" value="{{ config.get('tiempo_maximo_ingreso_clases', {}).get('valor', '10') or '10' }}" min="1">
                             </div>
                         </div>
+                        <div class="mt-3">
+                            <label class="form-label small fw-semibold">Umbral de riesgo de repitencia (% asistencia)</label>
+                            <input type="number" name="umbral_riesgo_asistencia" class="form-control" style="max-width:140px"
+                                   value="{{ config.get('umbral_riesgo_asistencia', {}).get('valor', '85') or '85' }}" min="1" max="100">
+                            <div class="form-hint">Alumnos bajo este % aparecen en <a href="{{ url_for('admin.alumnos_en_riesgo') }}">Riesgo de repitencia</a>.</div>
+                        </div>
                         <div class="form-check mt-3">
                             <input type="checkbox" class="form-check-input" name="notificaciones_activas" id="notif_on"
                                 {{ 'checked' if config.get('notificaciones_activas', {}).get('valor', '1') == '1' }}>

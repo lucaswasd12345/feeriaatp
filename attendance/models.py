@@ -877,7 +877,7 @@ class Asistencia:
         return round((presentes / total) * 100)
 
     @staticmethod
-    def listar_historial(offset=0, limite=25, fecha=None, estado=None, alumno_id=None):
+    def listar_historial(offset=0, limite=25, fecha=None, estado=None, alumno_id=None, curso_id=None):
         """Historial completo de escaneos con datos de alumno, curso, bloque e inspector."""
         with db_cursor(dictionary=True) as cur:
             sql = """
@@ -906,15 +906,22 @@ class Asistencia:
             if alumno_id:
                 sql += " AND asi.alumno_id = %s"
                 params.append(alumno_id)
+            if curso_id:
+                # asi.curso_id es el curso del alumno AL MOMENTO del registro
+                # (no siempre se captura: los estados AUSENTE/PENDIENTE que
+                # genera el scheduler no lo guardan), así que se usa el curso
+                # actual del alumno como respaldo para no perder esos registros.
+                sql += " AND COALESCE(asi.curso_id, a.curso_id) = %s"
+                params.append(curso_id)
             sql += " ORDER BY asi.fecha DESC, asi.hora DESC LIMIT %s OFFSET %s"
             params.extend([limite, offset])
             cur.execute(sql, tuple(params))
             return cur.fetchall()
 
     @staticmethod
-    def contar_historial(fecha=None, estado=None, alumno_id=None):
+    def contar_historial(fecha=None, estado=None, alumno_id=None, curso_id=None):
         with db_cursor() as cur:
-            sql = "SELECT COUNT(*) FROM asistencias asi WHERE 1=1"
+            sql = "SELECT COUNT(*) FROM asistencias asi JOIN alumnos a ON a.id = asi.alumno_id WHERE 1=1"
             params = []
             if fecha:
                 sql += " AND asi.fecha = %s"
@@ -925,8 +932,43 @@ class Asistencia:
             if alumno_id:
                 sql += " AND asi.alumno_id = %s"
                 params.append(alumno_id)
+            if curso_id:
+                sql += " AND COALESCE(asi.curso_id, a.curso_id) = %s"
+                params.append(curso_id)
             cur.execute(sql, tuple(params))
             return cur.fetchone()[0]
+
+    @staticmethod
+    def listar_riesgo(umbral=85):
+        """Alumnos con % de asistencia por debajo del umbral (riesgo de repitencia).
+
+        Una sola consulta agregada (evita N+1 de llamar porcentaje_asistencia()
+        por alumno); usa exactamente la misma definición de % que
+        porcentaje_asistencia() (presentes/total de TODOS sus registros) para
+        que el número coincida con el que ve el propio alumno en su panel.
+        Solo incluye alumnos con al menos un registro (sin datos = no está en
+        riesgo medible, no en 0%).
+        """
+        with db_cursor(dictionary=True) as cur:
+            cur.execute(
+                """SELECT a.id AS alumno_id, a.run, a.codigo_estudiante,
+                          a.apoderado_nombre, a.apoderado_email, a.apoderado_telefono,
+                          u.nombre AS alumno_nombre, u.apellido AS alumno_apellido,
+                          c.nombre AS curso_nombre, c.nivel AS curso_nivel,
+                          COUNT(*) AS total,
+                          SUM(asi.estado = 'PRESENTE') AS presentes,
+                          ROUND(SUM(asi.estado = 'PRESENTE') / COUNT(*) * 100) AS porcentaje
+                   FROM asistencias asi
+                   JOIN alumnos a ON a.id = asi.alumno_id
+                   JOIN usuarios u ON u.id = a.usuario_id
+                   LEFT JOIN cursos c ON c.id = a.curso_id
+                   GROUP BY a.id, a.run, a.codigo_estudiante, a.apoderado_nombre,
+                            a.apoderado_email, a.apoderado_telefono,
+                            u.nombre, u.apellido, c.nombre, c.nivel
+                   HAVING porcentaje < %s
+                   ORDER BY porcentaje ASC, c.nombre, u.apellido""",
+                (umbral,))
+            return cur.fetchall()
 
     @staticmethod
     def hoja_curso(fecha, curso_id):
@@ -1283,6 +1325,26 @@ class Auditoria:
 # ESTADÍSTICAS PARA GRÁFICOS DEL DASHBOARD
 # ---------------------------------------------------------------------------
 class Estadistica:
+    @staticmethod
+    def asistencia_diaria_alumno(alumno_id, dias=30):
+        """Estado de ingreso día a día de UN alumno en los últimos N días.
+
+        Misma idea que asistencia_diaria() pero para un solo alumno y con su
+        estado real por día (no solo un conteo), para el gráfico de
+        tendencia personal en /mi-asistencia. Se basa en el bloque de
+        ingreso, igual que el resto del sistema (resumen_dia, etc.).
+        """
+        with db_cursor(dictionary=True) as cur:
+            cur.execute(
+                """SELECT asi.fecha, asi.estado
+                   FROM asistencias asi
+                   JOIN bloques b ON b.id = asi.bloque_id
+                   WHERE asi.alumno_id = %s AND b.tipo = 'ingreso'
+                     AND asi.fecha >= DATE_SUB(CURDATE(), INTERVAL %s DAY)
+                   ORDER BY asi.fecha""",
+                (alumno_id, dias - 1))
+            return cur.fetchall()
+
     @staticmethod
     def asistencia_diaria(dias=7):
         """Asistencia diaria (presentes) de los últimos N días."""

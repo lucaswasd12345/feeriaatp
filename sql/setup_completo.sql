@@ -378,6 +378,7 @@ INSERT IGNORE INTO configuracion (clave, valor, descripcion) VALUES
     ('duracion_recreo', '20', 'Duración de los recreos en minutos'),
     ('tiempo_maximo_ingreso_clases', '10', 'Minutos de tolerancia tras el recreo antes de PENDIENTE'),
     ('minutos_umbral_fuga_interna', '15', 'Umbral en minutos para considerar posible fuga interna'),
+    ('umbral_riesgo_asistencia', '85', '% de asistencia mínimo, bajo el cual un alumno aparece en Riesgo de repitencia'),
     ('notificaciones_activas', '1', 'Activar (1) o desactivar (0) el envío de correos'),
     ('smtp_host', '', 'Servidor SMTP'),
     ('smtp_port', '587', 'Puerto SMTP'),

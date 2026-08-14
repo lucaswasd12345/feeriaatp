@@ -10,7 +10,7 @@ from . import auth_bp
 from .decorators import login_required
 from .models import Usuario, CodigoQR
 from .qr_handler import generar_codigo_qr_base64
-from attendance.models import Alumno, Curso, Asistencia
+from attendance.models import Alumno, Curso, Asistencia, Estadistica
 from security import login_limiter, register_limiter, email_valido
 
 logger = logging.getLogger(__name__)
@@ -218,6 +218,12 @@ def mi_asistencia():
     total = Asistencia.contar_historial(alumno_id=alumno.id)
     total_paginas = max(1, ceil(total / limite))
 
+    # Tendencia de los últimos 30 días de ingreso, para el gráfico personal
+    # (mismo criterio que usa el resto del sistema: estado del bloque de
+    # ingreso de cada día).
+    tendencia = [{'fecha': r['fecha'].strftime('%d/%m'), 'estado': r['estado']}
+                 for r in Estadistica.asistencia_diaria_alumno(alumno.id, 30)]
+
     return render_template('mi_asistencia.html',
                            registros=registros,
                            pagina=pagina,
@@ -226,7 +232,8 @@ def mi_asistencia():
                            presentes=Asistencia.contar_presentes_totales(alumno.id),
                            porcentaje=Asistencia.porcentaje_asistencia(alumno.id),
                            ultima=Asistencia.ultima_asistencia_x_fecha(alumno.id),
-                           alumno=alumno)
+                           alumno=alumno,
+                           tendencia=tendencia)
 
 
 @auth_bp.route('/seleccionar-curso')
