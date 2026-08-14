@@ -1,0 +1,136 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Bloques Horarios{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block admin_content %}
+<div class="attd-admin">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-calendar-days" style="color:var(--primary-color)"></i> Calendario de Bloques</h2>
+        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+    </div>
+
+    <!-- Crear bloque -->
+    <div class="card attd-card shadow-sm mb-4">
+        <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-plus"></i> Nuevo bloque</h6></div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('admin.crear_bloque') }}" class="row g-2 align-items-end">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Día</label>
+                    <select name="dia_semana" class="form-select" required>
+                        {% for i in range(7) %}
+                        <option value="{{ i }}">{{ dias[i] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Tipo</label>
+                    <select name="tipo" class="form-select" required>
+                        <option value="ingreso">Ingreso</option>
+                        <option value="bloque">Bloque</option>
+                        <option value="recreo">Recreo</option>
+                        <option value="salida">Salida</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Nombre</label>
+                    <input type="text" name="nombre" class="form-control" placeholder="Ej. Ingreso" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Inicio</label>
+                    <input type="time" name="hora_inicio" class="form-control" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Fin</label>
+                    <input type="time" name="hora_fin" class="form-control" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Orden</label>
+                    <input type="number" name="orden" class="form-control" value="1" min="1" required>
+                </div>
+                <div class="col-12 mt-2">
+                    <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar bloque</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla por día -->
+    <div class="card attd-card shadow-sm">
+        <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-table"></i> Horarios configurados</h6></div>
+        <div class="table-responsive">
+            <table class="table attd-table mb-0">
+                <thead>
+                    <tr>
+                        {% for i in range(7) %}<th>{{ dias[i] }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        {% for i in range(7) %}
+                        <td class="align-top">
+                            {% for b in bloques_por_dia[i] %}
+                            <div class="attd-bloque-item mb-1">
+                                <span class="badge attd-badge-tipo-{{ b.tipo }}">{{ b.tipo|upper }}</span>
+                                <strong>{{ b.nombre }}</strong>
+                                {% if not b.activo %}<span class="badge bg-secondary">Inactivo</span>{% endif %}<br>
+                                <small class="text-muted">{{ b.hora_inicio | fmt_hora }} - {{ b.hora_fin | fmt_hora }}</small>
+                                <button class="btn btn-xs btn-outline-primary p-0 px-1 ms-1" data-bs-toggle="collapse" data-bs-target="#edit-bloque-{{ b.id }}" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                <form method="POST" action="{{ url_for('admin.eliminar_bloque', bloque_id=b.id) }}" style="display:inline" class="ms-1" onsubmit="return confirm('¿Eliminar el bloque «{{ b.nombre }}»?');">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-xs btn-outline-danger p-0 px-1" title="Eliminar"><i class="fa-solid fa-xmark"></i></button>
+                                </form>
+                                <div class="collapse mt-2" id="edit-bloque-{{ b.id }}">
+                                    <form method="POST" action="{{ url_for('admin.editar_bloque', bloque_id=b.id) }}" class="border p-2 rounded bg-light">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                        <div class="mb-1">
+                                            <label class="form-label small fw-semibold mb-0">Día</label>
+                                            <select name="dia_semana" class="form-select form-select-sm">
+                                                {% for j in range(7) %}
+                                                <option value="{{ j }}" {{ 'selected' if b.dia_semana == j }}>{{ dias[j] }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="mb-1">
+                                            <label class="form-label small fw-semibold mb-0">Tipo</label>
+                                            <select name="tipo" class="form-select form-select-sm">
+                                                {% for t in ['ingreso','bloque','recreo','salida'] %}
+                                                <option value="{{ t }}" {{ 'selected' if b.tipo == t }}>{{ t|capitalize }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="mb-1"><input type="text" name="nombre" class="form-control form-control-sm" value="{{ b.nombre }}" required></div>
+                                        <div class="row g-1 mb-1">
+                                            <div class="col-6"><input type="time" name="hora_inicio" class="form-control form-control-sm" value="{{ b.hora_inicio | fmt_hora }}" required></div>
+                                            <div class="col-6"><input type="time" name="hora_fin" class="form-control form-control-sm" value="{{ b.hora_fin | fmt_hora }}" required></div>
+                                        </div>
+                                        <div class="mb-1"><input type="number" name="orden" class="form-control form-control-sm" value="{{ b.orden }}" min="1" required></div>
+                                        <div class="form-check form-switch mb-1">
+                                            <input class="form-check-input" type="checkbox" name="activo" id="activo-bloque-{{ b.id }}" {{ 'checked' if b.activo }}>
+                                            <label class="form-check-label small" for="activo-bloque-{{ b.id }}">Activo</label>
+                                        </div>
+                                        <button class="btn btn-sm btn-primary w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+                                    </form>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted small">—</span>
+                            {% endfor %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

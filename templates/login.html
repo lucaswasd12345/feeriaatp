@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión{% endblock %}
+
+{% block content %}
+<div class="auth-card-container">
+    <div class="auth-card">
+        <div class="auth-card-header">
+            <h2>Iniciar Sesión</h2>
+            <p>Ingresa tus credenciales para acceder</p>
+        </div>
+        
+        <form action="{{ url_for('auth.login') }}" method="POST" id="login-form" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <!-- Campo Usuario o Email -->
+            <div class="form-group">
+                <label for="username_or_email">Usuario o Correo Electrónico</label>
+                <div class="input-icon-wrapper">
+                    <i class="fa-solid fa-user-shield input-icon"></i>
+                    <input type="text" name="username_or_email" id="username_or_email" placeholder="Usuario o email" required>
+                </div>
+                <span class="error-feedback" id="error-username_or_email"></span>
+            </div>
+
+            <!-- Campo Contraseña -->
+            <div class="form-group">
+                <label for="password">Contraseña</label>
+                <div class="input-icon-wrapper">
+                    <i class="fa-solid fa-lock input-icon"></i>
+                    <input type="password" name="password" id="password" placeholder="Tu contraseña" required>
+                    <i class="fa-solid fa-eye-slash toggle-password" onclick="togglePasswordVisibility('password', this)"></i>
+                </div>
+                <span class="error-feedback" id="error-password"></span>
+            </div>
+
+            <!-- Botón de Envío -->
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión
+            </button>
+        </form>
+
+        <div class="auth-card-footer">
+            <p>¿No tienes una cuenta aún? <a href="{{ url_for('auth.register') }}">Regístrate aquí</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

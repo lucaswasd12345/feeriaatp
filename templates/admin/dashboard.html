@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+<style>
+    body {
+        font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background-color: #F8FAFC;
+    }
+    .content-wrapper { max-width: 1280px; width: 100%; justify-content: flex-start; align-items: stretch; padding: 2rem 1rem; }
+    .footer { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="m3-main">
+    <!-- Page Header -->
+    <div class="m3-page-head">
+        <div>
+            <div class="m3-page-title">
+                <i class="fa-solid fa-chart-pie m3-page-icon"></i>
+                <h1 class="m3-page-h1">Dashboard</h1>
+            </div>
+            <p class="m3-page-sub">
+                Bienvenido, <span class="m3-page-user">{{ session.get('user_nombre') }}</span>
+                <i class="fa-solid fa-crown m3-crown"></i> Administrador
+            </p>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="m3-btn m3-btn-danger-solid">
+            <i class="fa-solid fa-right-from-bracket"></i> Salir
+        </a>
+    </div>
+
+    <!-- Metrics -->
+    <div class="m3-metric-grid">
+        <div class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-users"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_usuarios }}</div>
+                <div class="m3-metric-label">Usuarios Registrados</div>
+            </div>
+        </div>
+        <div class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-user-tie"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_administradores }}</div>
+                <div class="m3-metric-label">Administradores</div>
+            </div>
+        </div>
+        <div class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-qrcode"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_qrs }}</div>
+                <div class="m3-metric-label">Códigos QR</div>
+            </div>
+        </div>
+        <div class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-user"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_usuarios - total_administradores }}</div>
+                <div class="m3-metric-label">Usuarios Estándar</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="m3-cols">
+        <!-- Recent registrations -->
+        <div class="m3-card">
+            <div class="m3-card-head">
+                <i class="fa-solid fa-clock-rotate-left m3-card-head-icon"></i>
+                <h3 class="m3-card-title">Últimos Registros</h3>
+            </div>
+            <div class="m3-card-body m3-table-wrap">
+                <table class="m3-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Usuario</th>
+                            <th class="m3-right">Rol</th>
+                            <th class="m3-right">Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if usuarios_recientes %}
+                            {% for u in usuarios_recientes %}
+                            <tr>
+                                <td>{{ u.nombre }} {{ u.apellido }}</td>
+                                <td class="m3-dim">@{{ u.username }}</td>
+                                <td class="m3-right"><span class="m3-rol">{{ 'Admin' if u.rol == 'administrador' else 'Usuario' }}</span></td>
+                                <td class="m3-right m3-mono">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '' }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="m3-empty">No hay usuarios registrados.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="m3-card m3-card-actions">
+            <div class="m3-card-head">
+                <i class="fa-solid fa-bolt m3-card-head-icon"></i>
+                <h3 class="m3-card-title">Acciones Rápidas</h3>
+            </div>
+            <div class="m3-card-body m3-actions">
+                <a href="{{ url_for('admin.listar_usuarios') }}" class="m3-btn m3-btn-primary-solid">
+                    <i class="fa-solid fa-user-plus"></i> Gestionar Usuarios
+                </a>
+                <a href="{{ url_for('admin.listar_qrs') }}" class="m3-btn m3-btn-outline">
+                    <i class="fa-solid fa-qrcode"></i> Gestionar QR
+                </a>
+                <a href="{{ url_for('admin.configuracion') }}" class="m3-btn m3-btn-outline">
+                    <i class="fa-solid fa-gears"></i> Configuración
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

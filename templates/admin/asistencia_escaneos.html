@@ -1,0 +1,104 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Historial de Escaneos{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block admin_content %}
+<div class="attd-admin">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-camera" style="color:var(--primary-color)"></i> Historial de Escaneos <small class="text-muted fs-6">({{ total }} lecturas)</small></h2>
+        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+    </div>
+
+    <!-- Filtros -->
+    <form method="GET" class="row g-2 mb-4 align-items-center">
+        <div class="col-auto">
+            <input type="date" name="fecha" class="form-control" value="{{ fecha }}" title="Filtrar por fecha">
+        </div>
+        <div class="col-auto">
+            <select name="resultado" class="form-select">
+                <option value="">Todos los resultados</option>
+                {% for r in ['VALIDO','INEXISTENTE','INVALIDO','DUPLICADO'] %}
+                <option value="{{ r }}" {{ 'selected' if resultado == r }}>{{ r }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filtrar</button>
+        </div>
+        {% if fecha or resultado %}
+        <div class="col-auto">
+            <a href="{{ url_for('admin.listar_escaneos') }}" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+        {% endif %}
+    </form>
+
+    <div class="card attd-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table attd-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th>Resultado</th>
+                        <th>Alumno</th>
+                        <th>Curso</th>
+                        <th>Bloque</th>
+                        <th>Inspector</th>
+                        <th>Contenido QR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in escaneos %}
+                    <tr>
+                        <td>{{ e.fecha_hora.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                        <td>
+                            {% if e.resultado == 'VALIDO' %}
+                                <span class="badge attd-badge-success">VÁLIDO</span>
+                            {% elif e.resultado == 'DUPLICADO' %}
+                                <span class="badge attd-badge-warning">DUPLICADO</span>
+                            {% elif e.resultado == 'INEXISTENTE' %}
+                                <span class="badge bg-secondary">INEXISTENTE</span>
+                            {% else %}
+                                <span class="badge attd-badge-danger">INVÁLIDO</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ e.alumno_nombre or '—' }} {{ e.alumno_apellido or '' }}</td>
+                        <td>{{ e.curso_nombre or '—' }}</td>
+                        <td>{{ e.bloque_nombre or '—' }}</td>
+                        <td>{{ e.inspector_nombre or 'Auto' }} {{ e.inspector_apellido or '' }}</td>
+                        <td><span class="attd-mono" style="font-size:0.75rem">{{ e.contenido_qr }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">Sin lecturas que coincidan.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if total_paginas > 1 %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    {% if pagina > 1 %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.listar_escaneos', pagina=pagina-1, fecha=fecha, resultado=resultado) }}">&laquo;</a></li>
+                    {% endif %}
+                    {% for p in range(1, total_paginas + 1) %}
+                        {% if p == pagina %}
+                        <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                        {% elif p <= 3 or p > total_paginas - 3 or (p >= pagina - 1 and p <= pagina + 1) %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('admin.listar_escaneos', pagina=p, fecha=fecha, resultado=resultado) }}">{{ p }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagina < total_paginas %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.listar_escaneos', pagina=pagina+1, fecha=fecha, resultado=resultado) }}">&raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

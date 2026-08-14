@@ -1,0 +1,111 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Configuración de Asistencia{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block admin_content %}
+<div class="attd-admin">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-gears" style="color:var(--primary-color)"></i> Configuración del Módulo</h2>
+        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.guardar_configuracion') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-4">
+            <!-- Parámetros de horario -->
+            <div class="col-lg-6">
+                <div class="card attd-card shadow-sm h-100">
+                    <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-clock"></i> Horario y tolerancias</h6></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Hora límite de ingreso</label>
+                            <input type="time" name="hora_limite_ingreso" class="form-control" value="{{ config.get('hora_limite_ingreso', {}).get('valor', '08:30') or '08:30' }}">
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Duración bloque (min)</label>
+                                <input type="number" name="duracion_bloque" class="form-control" value="{{ config.get('duracion_bloque', {}).get('valor', '90') or '90' }}" min="1">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Duración recreo (min)</label>
+                                <input type="number" name="duracion_recreo" class="form-control" value="{{ config.get('duracion_recreo', {}).get('valor', '20') or '20' }}" min="1">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Tol. ingreso a clase (min)</label>
+                                <input type="number" name="tiempo_maximo_ingreso_clases" class="form-control" value="{{ config.get('tiempo_maximo_ingreso_clases', {}).get('valor', '10') or '10' }}" min="1">
+                            </div>
+                        </div>
+                        <div class="form-check mt-3">
+                            <input type="checkbox" class="form-check-input" name="notificaciones_activas" id="notif_on"
+                                {{ 'checked' if config.get('notificaciones_activas', {}).get('valor', '1') == '1' }}>
+                            <label class="form-check-label" for="notif_on">Activar notificaciones (correos automáticos)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SMTP -->
+            <div class="col-lg-6">
+                <div class="card attd-card shadow-sm h-100">
+                    <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-server"></i> Configuración SMTP</h6></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Servidor SMTP</label>
+                            <input type="text" name="smtp_host" class="form-control" placeholder="smtp.gmail.com" value="{{ config.get('smtp_host', {}).get('valor', '') or '' }}">
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Puerto</label>
+                                <input type="number" name="smtp_port" class="form-control" value="{{ config.get('smtp_port', {}).get('valor', '587') or '587' }}">
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Usuario</label>
+                                <input type="text" name="smtp_user" class="form-control" value="{{ config.get('smtp_user', {}).get('valor', '') or '' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Contraseña</label>
+                                <input type="password" name="smtp_password" class="form-control" placeholder="Dejar en blanco para mantener la actual" autocomplete="new-password">
+                                <div class="form-text">La contraseña guardada no se muestra. Déjala en blanco para conservarla.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Remitente</label>
+                                <input type="email" name="smtp_from" class="form-control" value="{{ config.get('smtp_from', {}).get('valor', 'no-reply@smartpass.cl') or 'no-reply@smartpass.cl' }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plantillas -->
+            <div class="col-12">
+                <div class="card attd-card shadow-sm">
+                    <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-envelope-open-text"></i> Plantillas de correo</h6></div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Correo de ausencia</label>
+                                <textarea name="plantilla_correo_ausencia" rows="4" class="form-control">{{ config.get('plantilla_correo_ausencia', {}).get('valor', '') or '' }}</textarea>
+                                <small class="text-muted">Marcadores: {apoderado} {alumno} {curso} {hora}</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Correo por posible fuga</label>
+                                <textarea name="plantilla_correo_fuga" rows="4" class="form-control">{{ config.get('plantilla_correo_fuga', {}).get('valor', '') or '' }}</textarea>
+                                <small class="text-muted">Marcadores: {apoderado} {alumno} {curso} {bloque} {hora}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 text-end">
+                <button class="btn btn-primary btn-lg"><i class="fa-solid fa-floppy-disk"></i> Guardar configuración</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

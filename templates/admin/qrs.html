@@ -1,0 +1,78 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Gestión de QR{% endblock %}
+
+{% block admin_content %}
+<div style="margin-bottom:1.5rem">
+    <h2 style="font-size:1.3rem;font-weight:600"><i class="fa-solid fa-qrcode"></i> Códigos QR <small style="color:var(--text-muted);font-weight:400">({{ total }} generados)</small></h2>
+</div>
+
+<div class="table-wrap">
+<table class="admin-table">
+<thead>
+<tr>
+    <th>ID</th>
+    <th>Usuario</th>
+    <th>Email</th>
+    <th>UUID</th>
+    <th>QR</th>
+    <th>Generado</th>
+    <th>Acciones</th>
+</tr>
+</thead>
+<tbody>
+{% for qr in qrs %}
+<tr>
+    <td><span class="code-value">#{{ qr.id }}</span></td>
+    <td><strong>{{ qr.usuario_nombre }} {{ qr.usuario_apellido }}</strong><br><small>@{{ qr.usuario_email.split('@')[0] if qr.usuario_email else '' }}</small></td>
+    <td><small>{{ qr.usuario_email }}</small></td>
+    <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ qr.contenido }}"><small class="code-value">{{ qr.contenido[:30] }}{{ '...' if qr.contenido|length > 30 }}</small></td>
+    <td>
+        {% if qr.imagen_base64 %}
+        <div style="width:48px;height:48px;background:white;border:1px solid var(--border-color);border-radius:4px;display:flex;align-items:center;justify-content:center;padding:2px">
+            <img src="data:image/png;base64,{{ qr.imagen_base64 }}" alt="QR" style="width:100%;height:100%;object-fit:contain">
+        </div>
+        {% endif %}
+    </td>
+    <td><small style="color:var(--text-muted)">{{ qr.created_at.strftime('%d/%m/%Y') if qr.created_at else '' }}</small></td>
+    <td>
+        <div style="display:flex;gap:0.3rem">
+            {% if qr.imagen_base64 %}
+            <a href="data:image/png;base64,{{ qr.imagen_base64 }}" download="QR_{{ qr.usuario_email.split('@')[0] if qr.usuario_email else qr.id }}.png" class="btn btn-primary" style="padding:0.4rem 0.6rem;font-size:0.8rem" title="Descargar"><i class="fa-solid fa-download"></i></a>
+            {% endif %}
+            <form method="POST" action="{{ url_for('admin.regenerar_qr_por_id', qr_id=qr.id) }}" style="display:inline" onsubmit="return confirm('¿Regenerar este QR?');">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning" style="padding:0.4rem 0.6rem;font-size:0.8rem" title="Regenerar"><i class="fa-solid fa-arrows-rotate"></i></button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.eliminar_qr', qr_id=qr.id) }}" style="display:inline" onsubmit="return confirm('¿Eliminar este QR permanentemente?');">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger" style="padding:0.4rem 0.6rem;font-size:0.8rem" title="Eliminar"><i class="fa-solid fa-trash-can"></i></button>
+            </form>
+        </div>
+    </td>
+</tr>
+{% else %}
+<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">No hay códigos QR generados.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% if total_paginas > 1 %}
+<div class="pagination">
+    {% if pagina > 1 %}
+    <a href="{{ url_for('admin.listar_qrs', pagina=pagina-1) }}">&laquo;</a>
+    {% endif %}
+    {% for p in range(1, total_paginas + 1) %}
+        {% if p == pagina %}
+            <span class="current">{{ p }}</span>
+        {% elif p <= 3 or p > total_paginas - 3 or (p >= pagina - 1 and p <= pagina + 1) %}
+            <a href="{{ url_for('admin.listar_qrs', pagina=p) }}">{{ p }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if pagina < total_paginas %}
+    <a href="{{ url_for('admin.listar_qrs', pagina=pagina+1) }}">&raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

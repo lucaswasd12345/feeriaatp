@@ -1,0 +1,49 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Configuración{% endblock %}
+
+{% block admin_content %}
+<div class="admin-grid-2">
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-info-circle"></i> Información del Sistema</h3></div>
+        <div class="grid-card-body">
+            <div class="profile-data-list">
+                <div class="profile-data-item"><span class="profile-data-label">Plataforma</span><span class="profile-data-value">SmartPass</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Usuarios Totales</span><span class="profile-data-value">{{ total_usuarios }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Administradores</span><span class="profile-data-value">{{ total_administradores }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">QR Generados</span><span class="profile-data-value">{{ total_qrs }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Versión</span><span class="profile-data-value code-value">1.0.0</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> Actividad Reciente</h3></div>
+        <div class="grid-card-body">
+            {% if usuarios_recientes %}
+                {% for u in usuarios_recientes %}
+                <div class="data-item">
+                    <span><strong>{{ u.nombre }} {{ u.apellido }}</strong><br><small style="color:var(--text-muted)">@{{ u.username }}</small></span>
+                    <span style="text-align:right"><small style="color:var(--text-muted)">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '' }}</small></span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="color:var(--text-muted);text-align:center">Sin actividad reciente.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<div style="margin-top:1.5rem">
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-shield-halved"></i> Estado del Sistema</h3></div>
+        <div class="grid-card-body">
+            <div class="security-status-ok">
+                <i class="fa-solid fa-circle-check security-icon-check"></i>
+                <div>
+                    <h4>Sistema Operativo</h4>
+                    <p>Todos los módulos funcionando correctamente. Base de datos conectada y operativa.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

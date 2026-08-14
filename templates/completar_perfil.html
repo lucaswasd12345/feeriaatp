@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Completa tu Ficha{% endblock %}
+
+{% block content %}
+<div class="auth-container" style="max-width: 720px;">
+    <div class="auth-card">
+        <div class="auth-header">
+            <i class="fa-solid fa-user-pen auth-icon"></i>
+            <h1>Completa tu ficha</h1>
+            <p>Para activar tu credencial digital y registrar tu asistencia, completa estos datos. Solo se te pedirá una vez.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.completar_perfil') }}" class="auth-form" id="form-perfil">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="curso_id">Curso</label>
+                <select name="curso_id" id="curso_id" class="form-control" required>
+                    <option value="">Selecciona tu curso...</option>
+                    {% for c in cursos %}
+                    <option value="{{ c.id }}" {% if alumno and alumno.curso_id == c.id %}selected{% endif %}>{{ c.str }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-hint">Si tu curso no aparece, contacta al administrador.</small>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="run">RUN</label>
+                    <input type="text" name="run" id="run" class="form-control"
+                           placeholder="12345678-9" required
+                           value="{{ alumno.run if alumno and alumno.run else '' }}">
+                    <small class="form-hint">Sin puntos, con guión y dígito verificador (ej. 12345678-9).</small>
+                </div>
+                <div class="form-group">
+                    <label for="codigo_estudiante">Código de estudiante</label>
+                    <input type="text" id="codigo_estudiante" class="form-control"
+                           value="{{ codigo_estudiante or 'Se generará automáticamente' }}" readonly disabled>
+                    <small class="form-hint">Identificador único del sistema, distinto de tu RUN y de tu QR. Se genera al guardar.</small>
+                </div>
+            </div>
+
+            <hr class="card-divider">
+
+            <h3 class="section-subtitle"><i class="fa-solid fa-user-tie"></i> Apoderado</h3>
+            <p class="form-hint" style="margin-top:-0.5rem;margin-bottom:1rem">
+                Datos de tu apoderado/a. Se usarán para notificaciones de asistencia.
+            </p>
+
+            <div class="form-group">
+                <label for="apoderado_nombre">Nombre del apoderado</label>
+                <input type="text" name="apoderado_nombre" id="apoderado_nombre" class="form-control"
+                       placeholder="Nombre completo del apoderado/a" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="apoderado_email">Correo electrónico</label>
+                    <input type="email" name="apoderado_email" id="apoderado_email" class="form-control"
+                           placeholder="apoderado@correo.cl" required>
+                </div>
+                <div class="form-group">
+                    <label for="apoderado_telefono">Teléfono</label>
+                    <input type="tel" name="apoderado_telefono" id="apoderado_telefono" class="form-control"
+                           placeholder="+56 9 1234 5678" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar mi ficha
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .auth-container { display: flex; justify-content: center; padding: 3rem 1rem; }
+    .auth-card {
+        width: 100%; background: var(--card-bg); border-radius: var(--radius-lg);
+        padding: 2rem; box-shadow: var(--shadow-md);
+    }
+    .auth-header { text-align: center; margin-bottom: 1.5rem; }
+    .auth-header h1 { font-size: 1.4rem; margin: 0.5rem 0 0.25rem; color: var(--text-main); }
+    .auth-header p { color: var(--text-muted); font-size: 0.9rem; }
+    .auth-icon { font-size: 2rem; color: var(--primary-color); }
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; display: block; color: var(--text-main); }
+    .form-hint { color: var(--text-muted); font-size: 0.8rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .btn-block { width: 100%; }
+    .section-subtitle { font-size: 1.05rem; margin: 0 0 0.25rem; color: var(--text-main); }
+    .card-divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}

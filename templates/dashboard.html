@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+
+{% block title %}Mi Perfil{% endblock %}
+
+{% block extra_css %}
+<style>
+    .password-form .input-icon-wrapper input { padding-right: 2.75rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header-card">
+        <div class="dashboard-user-info">
+            <div class="user-avatar">
+                <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <div>
+                <h1>{{ session.get('user_nombre') }} {{ session.get('user_apellido') }}</h1>
+                <p class="role-badge"><i class="fa-solid fa-circle-check"></i> {{ 'Administrador' if session.get('user_rol') == 'administrador' else 'Usuario Verificado' }}</p>
+            </div>
+        </div>
+        <div class="dashboard-actions">
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">
+                <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+            </a>
+        </div>
+    </div>
+
+    <div class="profile-grid">
+        <div class="profile-card profile-card-main">
+            <div class="profile-qr-section">
+                <h3 class="profile-section-title"><i class="fa-solid fa-qrcode"></i> Mi Credencial Digital</h3>
+                {% if codigo_qr %}
+                    <div class="profile-qr-display">
+                        <div class="profile-qr-frame">
+                            <img src="data:image/png;base64,{{ codigo_qr.imagen_base64 }}" alt="QR de {{ session.get('user_nombre') }}" class="profile-qr-img">
+                        </div>
+                        <div class="profile-qr-info">
+                            <p><i class="fa-solid fa-circle-check text-success"></i> Credencial activa</p>
+                            <p class="qr-identifier"><small>UUID: {{ codigo_qr.contenido }}</small></p>
+                            <p class="qr-date"><i class="fa-solid fa-calendar-day"></i> Generado {{ codigo_qr.created_at.strftime('%d/%m/%Y') if codigo_qr.created_at else '' }}</p>
+                        </div>
+                        <a href="data:image/png;base64,{{ codigo_qr.imagen_base64 }}" download="QR_{{ session.get('user_username') }}.png" class="btn btn-primary">
+                            <i class="fa-solid fa-download"></i> Descargar QR
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="no-qr-placeholder">
+                        <i class="fa-solid fa-qrcode placeholder-icon"></i>
+                        <p>Aún no tienes un código QR asociado.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-section">
+                <h3 class="profile-section-title"><i class="fa-solid fa-id-card"></i> Datos Personales</h3>
+                <div class="profile-data-list">
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-user"></i> Nombre</span>
+                        <span class="profile-data-value">{{ session.get('user_nombre') }} {{ session.get('user_apellido') }}</span>
+                    </div>
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-at"></i> Usuario</span>
+                        <span class="profile-data-value">@{{ session.get('user_username') }}</span>
+                    </div>
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-envelope"></i> Email</span>
+                        <span class="profile-data-value">{{ session.get('user_email') }}</span>
+                    </div>
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-tag"></i> Rol</span>
+                        <span class="profile-data-value">{{ 'Administrador' if session.get('user_rol') == 'administrador' else 'Usuario' }}</span>
+                    </div>
+                    {% if curso %}
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-graduation-cap"></i> Curso</span>
+                        <span class="profile-data-value">{{ curso.str }}</span>
+                    </div>
+                    {% endif %}
+                    {% if alumno %}
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-id-card"></i> RUN</span>
+                        <span class="profile-data-value">{{ alumno.run or 'No registrado' }}</span>
+                    </div>
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-barcode"></i> Código estudiante</span>
+                        <span class="profile-data-value code-value">{{ alumno.codigo_estudiante or 'Sin código' }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-id-badge"></i> ID</span>
+                        <span class="profile-data-value code-value">#{{ session.get('user_id') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-section">
+                <h3 class="profile-section-title"><i class="fa-solid fa-user-tie"></i> Apoderado</h3>
+                {% if alumno and alumno.apoderado_nombre %}
+                <div class="profile-data-list">
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-user"></i> Nombre</span>
+                        <span class="profile-data-value">{{ alumno.apoderado_nombre }}</span>
+                    </div>
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-envelope"></i> Correo</span>
+                        <span class="profile-data-value">{{ alumno.apoderado_email or 'No registrado' }}</span>
+                    </div>
+                    <div class="profile-data-item">
+                        <span class="profile-data-label"><i class="fa-solid fa-phone"></i> Teléfono</span>
+                        <span class="profile-data-value">{{ alumno.apoderado_telefono or 'No registrado' }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="form-hint" style="color:var(--text-muted);font-size:0.9rem">
+                    Aún no registras un apoderado. Completa tu ficha para activar tu credencial.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-section">
+                <h3 class="profile-section-title"><i class="fa-solid fa-lock"></i> Seguridad</h3>
+                <div class="security-status-ok">
+                    <i class="fa-solid fa-circle-check security-icon-check"></i>
+                    <div>
+                        <h4>Conexión Segura</h4>
+                        <p>Sesión cifrada con cookies firmadas por Flask.</p>
+                    </div>
+                </div>
+                <hr class="card-divider">
+                <div class="profile-data-list">
+                    <div class="profile-data-item">
+                        <span class="profile-data-label">Estado</span>
+                        <span class="profile-data-value text-success">Activo</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-section">
+                <h3 class="profile-section-title"><i class="fa-solid fa-key"></i> Cambiar Contraseña</h3>
+                <form action="{{ url_for('auth.cambiar_contrasena') }}" method="POST" class="password-form" id="password-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label for="current_password">Contraseña Actual</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="current_password" name="current_password" placeholder="••••••••" required>
+                            <i class="fa-solid fa-eye-slash toggle-password" onclick="togglePasswordVisibility('current_password', this)"></i>
+                        </div>
+                        <span class="error-feedback" id="error-current_password"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_password">Nueva Contraseña</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="new_password" name="new_password" placeholder="Mínimo 8 caracteres" required>
+                            <i class="fa-solid fa-eye-slash toggle-password" onclick="togglePasswordVisibility('new_password', this)"></i>
+                        </div>
+                        <span class="error-feedback" id="error-new_password"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm_password">Confirmar Nueva</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="confirm_password" name="confirm_password" placeholder="Repite la contraseña" required>
+                            <i class="fa-solid fa-eye-slash toggle-password" onclick="togglePasswordVisibility('confirm_password', this)"></i>
+                        </div>
+                        <span class="error-feedback" id="error-confirm_password"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fa-solid fa-floppy-disk"></i> Actualizar Contraseña
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid" style="margin-top:0">
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-chart-simple"></i> Estadísticas</h3>
+            </div>
+            <div class="grid-card-body">
+                <div class="stats-mini-grid">
+                    <div class="stat-mini">
+                        <span class="stat-mini-number">{{ total_usuarios }}</span>
+                        <span class="stat-mini-label">Usuarios</span>
+                    </div>
+                    <div class="stat-mini">
+                        <span class="stat-mini-number">{{ total_qrs }}</span>
+                        <span class="stat-mini-label">QRs Generados</span>
+                    </div>
+                    <div class="stat-mini">
+                        <span class="stat-mini-number">#{{ session.get('user_id') }}</span>
+                        <span class="stat-mini-label">Tu ID</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-clipboard-check"></i> Mi Asistencia</h3>
+            </div>
+            <div class="grid-card-body">
+                {% if asistencia %}
+                <div class="stats-mini-grid">
+                    <div class="stat-mini">
+                        <span class="stat-mini-number text-success">{{ asistencia.presentes }}</span>
+                        <span class="stat-mini-label">Asistencias</span>
+                    </div>
+                    <div class="stat-mini">
+                        <span class="stat-mini-number">{{ asistencia.porcentaje ~ '%' if asistencia.porcentaje is not none else '—' }}</span>
+                        <span class="stat-mini-label">Asistencia</span>
+                    </div>
+                    <div class="stat-mini">
+                        <span class="stat-mini-number" style="font-size:0.85rem">{{ asistencia.ultima.strftime('%d/%m/%Y') if asistencia.ultima else '—' }}</span>
+                        <span class="stat-mini-label">Última</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('auth.mi_asistencia') }}" class="btn btn-primary btn-block" style="margin-top:1rem">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Ver historial completo
+                </a>
+                {% else %}
+                <p style="color:var(--text-muted);font-size:0.9rem">
+                    Completa tu ficha para ver tu asistencia.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-shield-halved"></i> SmartPass</h3>
+            </div>
+            <div class="grid-card-body">
+                <p style="color:var(--text-muted);font-size:0.9rem">
+                    Plataforma segura de credenciales digitales. Tu código QR es único e intransferible.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('password-form');
+    if (!form) return;
+    form.addEventListener('submit', function (event) {
+        var valido = true;
+        var actual = document.getElementById('current_password');
+        var nueva = document.getElementById('new_password');
+        var confirma = document.getElementById('confirm_password');
+
+        form.querySelectorAll('.error-feedback').forEach(function (el) { el.textContent = ''; });
+
+        if (!actual.value) { showError('current_password', 'Ingresa tu contraseña actual.'); valido = false; }
+        if (!nueva.value) { showError('new_password', 'Ingresa una nueva contraseña.'); valido = false; }
+        else if (nueva.value.length < 8) { showError('new_password', 'La contraseña debe tener al menos 8 caracteres.'); valido = false; }
+        if (!confirma.value) { showError('confirm_password', 'Confirma la nueva contraseña.'); valido = false; }
+        else if (nueva.value !== confirma.value) { showError('confirm_password', 'Las contraseñas no coinciden.'); valido = false; }
+
+        if (!valido) event.preventDefault();
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Historial de Asistencia{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block admin_content %}
+<div class="attd-admin">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary-color)"></i> Historial de Asistencia <small class="text-muted fs-6">({{ total }} registros)</small></h2>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.exportar_historial_csv', fecha=fecha, estado=estado, alumno_id=alumno_id) }}" class="btn btn-outline-success" title="Exportar los registros filtrados a CSV"><i class="fa-solid fa-file-csv"></i> Exportar CSV</a>
+            <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+        </div>
+    </div>
+
+    {% if alumno_seleccionado %}
+    <div class="alert alert-info py-2">
+        <i class="fa-solid fa-user"></i> Historial de <strong>{{ alumno_seleccionado.usuario_nombre }} {{ alumno_seleccionado.usuario_apellido }}</strong>
+        {% if alumno_seleccionado.curso_nombre %}<span class="badge bg-secondary ms-1">{{ alumno_seleccionado.curso_nombre }}</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Filtros -->
+    <form method="GET" class="row g-2 mb-4 align-items-center">
+        <div class="col-auto">
+            <input type="date" name="fecha" class="form-control" value="{{ fecha }}" title="Filtrar por fecha">
+        </div>
+        <div class="col-auto">
+            <select name="estado" class="form-select">
+                <option value="">Todos los estados</option>
+                <option value="PRESENTE" {{ 'selected' if estado == 'PRESENTE' }}>PRESENTE</option>
+                <option value="AUSENTE" {{ 'selected' if estado == 'AUSENTE' }}>AUSENTE</option>
+                <option value="PENDIENTE" {{ 'selected' if estado == 'PENDIENTE' }}>PENDIENTE</option>
+                <option value="POSIBLE_FUGA" {{ 'selected' if estado == 'POSIBLE_FUGA' }}>POSIBLE FUGA</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="alumno_id" class="form-select" title="Filtrar por alumno">
+                <option value="">Todos los alumnos</option>
+                {% for a in alumnos_opciones %}
+                <option value="{{ a.id }}" {{ 'selected' if alumno_id == a.id }}>{{ a.usuario_nombre }} {{ a.usuario_apellido }} — {{ a.curso_nombre or 'Sin curso' }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filtrar</button>
+        </div>
+        {% if fecha or estado or alumno_id %}
+        <div class="col-auto">
+            <a href="{{ url_for('admin.historial_asistencia') }}" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+        {% endif %}
+    </form>
+
+    <!-- Tabla de escaneos -->
+    <div class="card attd-card shadow-sm mb-4">
+        <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-qrcode"></i> Escaneos registrados</h6></div>
+        <div class="table-responsive">
+            <table class="table attd-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Alumno</th>
+                        <th>RUN</th>
+                        <th>Curso</th>
+                        <th>Bloque</th>
+                        <th>Inspector</th>
+                        <th>Estado</th>
+                        <th>Retraso</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in registros %}
+                    <tr>
+                        <td>{{ r.fecha.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ r.hora | fmt_hora }}</td>
+                        <td><strong>{{ r.alumno_nombre }} {{ r.alumno_apellido }}</strong></td>
+                        <td><span class="attd-mono">{{ r.alumno_run or '—' }}</span></td>
+                        <td>{{ r.curso_nombre or '—' }} <small class="text-muted">{{ r.curso_nivel or '' }}</small></td>
+                        <td>{{ r.bloque_nombre or '—' }}</td>
+                        <td>{{ r.inspector_nombre or 'Auto' }} {{ r.inspector_apellido or '' }}</td>
+                        <td>
+                            {% if r.estado == 'PRESENTE' %}
+                                <span class="badge attd-badge-success">PRESENTE</span>
+                            {% elif r.estado == 'AUSENTE' %}
+                                <span class="badge attd-badge-danger">AUSENTE</span>
+                            {% elif r.estado == 'PENDIENTE' %}
+                                <span class="badge attd-badge-warning">PENDIENTE</span>
+                            {% else %}
+                                <span class="badge attd-badge-orange">POSIBLE FUGA</span>
+                            {% endif %}
+                            {% if r.estado == 'AUSENTE' and r.justificacion %}
+                                <div class="mt-1"><span class="badge attd-badge-warning" style="font-weight:600" title="{{ r.justificacion }}"><i class="fa-solid fa-file-signature"></i> Justificada</span></div>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.minutos_retraso or 0 }} min</td>
+                        <td>
+                            <div class="d-flex gap-1 align-items-center">
+                                <form method="POST" action="{{ url_for('admin.corregir_asistencia', asistencia_id=r.id) }}" class="d-flex gap-1" onsubmit="var sel = this.querySelector('select[name=estado]'); var txt = sel ? sel.options[sel.selectedIndex].text : '{{ r.estado }}'; return confirm('¿Cambiar el estado de este registro a «' + txt + '»?');">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <select name="estado" class="form-select form-select-sm" style="width:auto" aria-label="Nuevo estado">
+                                        <option value="PRESENTE" {{ 'selected' if r.estado == 'PRESENTE' }}>PRESENTE</option>
+                                        <option value="AUSENTE" {{ 'selected' if r.estado == 'AUSENTE' }}>AUSENTE</option>
+                                        <option value="PENDIENTE" {{ 'selected' if r.estado == 'PENDIENTE' }}>PENDIENTE</option>
+                                        <option value="POSIBLE_FUGA" {{ 'selected' if r.estado == 'POSIBLE_FUGA' }}>POSIBLE FUGA</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Guardar estado"><i class="fa-solid fa-check"></i></button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin.eliminar_asistencia', asistencia_id=r.id) }}" onsubmit="return confirm('¿Eliminar este registro de asistencia permanentemente?');">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                                {% if r.estado == 'AUSENTE' %}
+                                <form method="POST" action="{{ url_for('admin.justificar_asistencia', asistencia_id=r.id) }}" onsubmit="var n=prompt('Motivo de la justificación (ausencia justificada):'); if(n===null){return false;} var h=document.createElement('input'); h.type='hidden'; h.name='justificacion'; h.value=n; this.appendChild(h); return true;">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Justificar ausencia"><i class="fa-solid fa-file-signature"></i></button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">Sin registros que coincidan.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if total_paginas > 1 %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    {% if pagina > 1 %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=pagina-1, fecha=fecha, estado=estado, alumno_id=alumno_id) }}">&laquo;</a></li>
+                    {% endif %}
+                    {% for p in range(1, total_paginas + 1) %}
+                        {% if p == pagina %}
+                        <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                        {% elif p <= 3 or p > total_paginas - 3 or (p >= pagina - 1 and p <= pagina + 1) %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=p, fecha=fecha, estado=estado, alumno_id=alumno_id) }}">{{ p }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagina < total_paginas %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.historial_asistencia', pagina=pagina+1, fecha=fecha, estado=estado, alumno_id=alumno_id) }}">&raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        <!-- Correos enviados -->
+        <div class="col-lg-6">
+            <div class="card attd-card shadow-sm h-100">
+                <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-envelope"></i> Correos enviados</h6></div>
+                <div class="card-body p-0">
+                    {% for c in correos %}
+                    <div class="attd-list-item">
+                        <span><strong>{{ c.alumno_nombre or 'Alumno #' ~ c.alumno_id }} {{ c.alumno_apellido or '' }}</strong><br>
+                            <small class="text-muted">{{ c.tipo }} → {{ c.destinatario }}</small></span>
+                        <span class="text-end">
+                            <span class="badge {{ 'bg-success' if c.estado == 'ENVIADO' else 'bg-danger' }}">{{ c.estado }}</span><br>
+                            <small class="text-muted">{{ c.fecha_hora.strftime('%d/%m %H:%M') }}</small>
+                            {% if c.estado == 'ERROR' %}
+                            <form method="POST" action="{{ url_for('admin.reintentar_correo', correo_id=c.id) }}" class="mt-1" onsubmit="return confirm('¿Reenviar este correo al apoderado?');">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate"></i> Reintentar</button>
+                            </form>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted py-3 mb-0">No se han enviado correos.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <!-- Auditoría -->
+        <div class="col-lg-6">
+            <div class="card attd-card shadow-sm h-100">
+                <div class="card-header attd-card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fa-solid fa-shield"></i> Auditoría de acciones</h6>
+                    <a href="{{ url_for('admin.listar_auditoria') }}" class="btn btn-sm btn-outline-primary">Ver todo</a>
+                </div>
+                <div class="card-body p-0">
+                    {% for a in auditorias %}
+                    <div class="attd-list-item">
+                        <span><strong>{{ a.usuario_nombre or 'Sistema' }} {{ a.usuario_apellido or '' }}</strong><br>
+                            <small class="text-muted">{{ a.accion }} · {{ a.detalle or '' }}</small></span>
+                        <span class="text-end"><small class="text-muted">{{ a.fecha_hora.strftime('%d/%m %H:%M') }}</small></span>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted py-3 mb-0">Sin acciones registradas.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

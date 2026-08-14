@@ -1,0 +1,114 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Gestión de Usuarios{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; gap:1rem; flex-wrap:wrap; }
+.search-box { display:flex; gap:0.5rem; flex:1; max-width:400px; }
+.search-box input { flex:1; padding:0.6rem 1rem; border:1px solid var(--border-color); border-radius:var(--radius-sm); font-family:inherit; }
+.search-box button { padding:0.6rem 1rem; }
+.table-wrap { overflow-x:auto; }
+.admin-table { width:100%; border-collapse:collapse; }
+.admin-table th { text-align:left; padding:0.75rem 1rem; background:var(--ds-neutral); border-bottom:2px solid var(--border-color); font-size:0.85rem; color:var(--text-muted); font-weight:600; white-space:nowrap; }
+.admin-table th a { color:var(--text-muted); text-decoration:none; }
+.admin-table th a:hover { color:var(--primary-color); }
+.admin-table td { padding:0.75rem 1rem; border-bottom:1px solid var(--ds-border); font-size:0.9rem; }
+.admin-table tr:hover td { background:var(--ds-neutral); }
+.pagination { display:flex; gap:0.5rem; justify-content:center; margin-top:1.5rem; }
+.pagination a, .pagination span { padding:0.5rem 0.8rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); text-decoration:none; color:var(--text-main); font-size:0.9rem; }
+.pagination a:hover { background:var(--primary-light); border-color:var(--border-focus); }
+.pagination .current { background:var(--primary-color); color:white; border-color:var(--primary-color); }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="admin-toolbar">
+    <h2 style="font-size:1.3rem;font-weight:600"><i class="fa-solid fa-users"></i> Usuarios <small style="color:var(--text-muted);font-weight:400">({{ total }} registrados)</small></h2>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="document.getElementById('crear-usuario').classList.toggle('d-none');this.classList.toggle('active')"><i class="fa-solid fa-user-plus"></i> Nuevo usuario</button>
+        <form method="GET" action="{{ url_for('admin.listar_usuarios') }}" class="search-box">
+            <input type="text" name="busqueda" placeholder="Buscar por nombre, email o usuario..." value="{{ busqueda }}">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+            {% if busqueda %}<a href="{{ url_for('admin.listar_usuarios') }}" class="btn btn-danger"><i class="fa-solid fa-xmark"></i></a>{% endif %}
+        </form>
+    </div>
+</div>
+
+<div id="crear-usuario" class="d-none" style="background:var(--ds-neutral);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:1.2rem;margin-bottom:1.5rem">
+    <h3 style="font-size:1rem;font-weight:600;margin-bottom:1rem"><i class="fa-solid fa-user-plus"></i> Crear cuenta de usuario</h3>
+    <form method="POST" action="{{ url_for('admin.crear_usuario') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;align-items:end">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div><label style="font-size:0.8rem;color:var(--text-muted)">Nombre</label><input type="text" name="nombre" class="form-control" required></div>
+        <div><label style="font-size:0.8rem;color:var(--text-muted)">Apellido</label><input type="text" name="apellido" class="form-control" required></div>
+        <div><label style="font-size:0.8rem;color:var(--text-muted)">Email</label><input type="email" name="email" class="form-control" required></div>
+        <div><label style="font-size:0.8rem;color:var(--text-muted)">Usuario</label><input type="text" name="username" class="form-control" required></div>
+        <div><label style="font-size:0.8rem;color:var(--text-muted)">Contraseña (mín. 8)</label><input type="password" name="password" class="form-control" required></div>
+        <div><label style="font-size:0.8rem;color:var(--text-muted)">Rol</label>
+            <select name="rol" class="form-select">
+                <option value="usuario">Usuario (estudiante)</option>
+                <option value="inspector">Inspector</option>
+                <option value="administrador">Administrador</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-floppy-disk"></i> Crear</button>
+    </form>
+</div>
+
+<div class="table-wrap">
+<table class="admin-table">
+<thead>
+<tr>
+    <th><a href="{{ url_for('admin.listar_usuarios', orden='id', direccion='ASC' if orden=='id' and direccion=='DESC' else 'DESC', busqueda=busqueda) }}">ID</a></th>
+    <th><a href="{{ url_for('admin.listar_usuarios', orden='nombre', direccion='ASC' if orden=='nombre' and direccion=='DESC' else 'DESC', busqueda=busqueda) }}">Nombre</a></th>
+    <th>Email</th>
+    <th>Usuario</th>
+    <th><a href="{{ url_for('admin.listar_usuarios', orden='rol', direccion='ASC' if orden=='rol' and direccion=='DESC' else 'DESC', busqueda=busqueda) }}">Rol</a></th>
+    <th><a href="{{ url_for('admin.listar_usuarios', orden='created_at', direccion='ASC' if orden=='created_at' and direccion=='DESC' else 'DESC', busqueda=busqueda) }}">Registro</a></th>
+    <th>Acciones</th>
+</tr>
+</thead>
+<tbody>
+{% for u in usuarios %}
+<tr>
+    <td><span class="code-value">#{{ u.id }}</span></td>
+    <td><strong>{{ u.nombre }} {{ u.apellido }}</strong></td>
+    <td>{{ u.email }}</td>
+    <td>@{{ u.username }}</td>
+    <td><span class="admin-badge" style="font-size:0.75rem;background:{{ 'var(--primary-light)' if u.rol == 'administrador' else 'var(--ds-neutral)' }};color:{{ 'var(--primary-color)' if u.rol == 'administrador' else 'var(--text-muted)' }}">{{ u.rol }}</span></td>
+    <td><small style="color:var(--text-muted)">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '' }}</small></td>
+    <td>
+        <a href="{{ url_for('admin.detalle_usuario', user_id=u.id) }}" class="btn btn-primary" style="padding:0.4rem 0.8rem;font-size:0.8rem"><i class="fa-solid fa-eye"></i></a>
+        {% if u.id != session.get('user_id') %}
+        <form method="POST" action="{{ url_for('admin.eliminar_usuario', user_id=u.id) }}" style="display:inline" onsubmit="return confirm('¿Desactivar a {{ u.nombre }} {{ u.apellido }}? La cuenta se conserva y puede reactivarse.');">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger" style="padding:0.4rem 0.8rem;font-size:0.8rem" title="Desactivar"><i class="fa-solid fa-user-slash"></i></button>
+        </form>
+        {% endif %}
+    </td>
+</tr>
+{% else %}
+<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted)">No se encontraron usuarios.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% if total_paginas > 1 %}
+<div class="pagination">
+    {% if pagina > 1 %}
+    <a href="{{ url_for('admin.listar_usuarios', pagina=pagina-1, busqueda=busqueda, orden=orden, direccion=direccion) }}">&laquo;</a>
+    {% endif %}
+    {% for p in range(1, total_paginas + 1) %}
+        {% if p == pagina %}
+            <span class="current">{{ p }}</span>
+        {% elif p <= 3 or p > total_paginas - 3 or (p >= pagina - 1 and p <= pagina + 1) %}
+            <a href="{{ url_for('admin.listar_usuarios', pagina=p, busqueda=busqueda, orden=orden, direccion=direccion) }}">{{ p }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if pagina < total_paginas %}
+    <a href="{{ url_for('admin.listar_usuarios', pagina=pagina+1, busqueda=busqueda, orden=orden, direccion=direccion) }}">&raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

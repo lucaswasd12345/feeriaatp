@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}Control de Asistencia - QR Scanner{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+<style>
+    body {
+        font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background-color: #F8FAFC;
+    }
+    .content-wrapper { max-width: 1600px; width: 100%; justify-content: flex-start; align-items: stretch; padding: 2rem 1.5rem; }
+    .footer { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="attd stt-page">
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN (Main Scanner Area) -->
+        <div class="col-lg-8">
+            <div class="stt-scanner-card h-100" data-purpose="scanner-container">
+                <div class="stt-card-head stt-card-head-space">
+                    <h2 class="stt-card-title">
+                        <i class="fa-solid fa-camera"></i>
+                        Lector de Credenciales
+                    </h2>
+                    <span id="estado-lector" class="stt-badge-live">
+                        <i class="fa-solid fa-circle-info me-1"></i> Iniciando cámara...
+                    </span>
+                </div>
+                <div class="card-body stt-scanner-body">
+                    <!-- Video / Scanner Area -->
+                    <div class="stt-video-wrap">
+                        <video id="qr-video" class="attd-camera" autoplay muted playsinline></video>
+                        <div class="attd-scan-frame d-none"></div>
+                        <div class="stt-video-hint d-none">
+                            <i class="fa-solid fa-qrcode me-1"></i>
+                            Apunta el QR a la cámara: se detecta solo, aunque esté lejos o inclinado
+                        </div>
+                        <div class="stt-video-placeholder" id="video-placeholder">
+                            <div class="stt-video-placeholder-icon"><i class="fa-solid fa-qrcode"></i></div>
+                            <div class="stt-video-placeholder-title">Escáner de credenciales</div>
+                            <div class="stt-video-placeholder-text">Inicia el escáner para leer el QR de la credencial con la cámara.</div>
+                        </div>
+                    </div>
+
+                    <!-- Camera Controls -->
+                    <div class="row g-2 align-items-end mt-3">
+                        <div class="col-md-5">
+                            <label class="stt-label mb-1" for="sel-camara"><i class="fa-solid fa-video me-1"></i> Cámara</label>
+                            <div class="input-group">
+                                <select id="sel-camara" class="form-select stt-select">
+                                    <option value="">Buscando cámaras...</option>
+                                </select>
+                                <button class="stt-btn stt-btn-outline stt-btn-refresh" type="button" id="btn-refresh-camaras" title="Actualizar cámaras">
+                                    <i class="fa-solid fa-arrows-rotate"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="d-flex flex-wrap align-items-end justify-content-end gap-2">
+                                <div class="d-flex gap-2">
+                                    <button class="stt-btn stt-btn-green" type="button" id="btn-iniciar" disabled>
+                                        <i class="fa-solid fa-play me-1"></i> Iniciar escáner
+                                    </button>
+                                    <button class="stt-btn stt-btn-red" type="button" id="btn-detener" disabled>
+                                        <i class="fa-solid fa-stop me-1"></i> Detener escáner
+                                    </button>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span id="ind-camara" class="stt-badge stt-badge-cam" title="Cámara activa">
+                                        <i class="fa-solid fa-camera me-1"></i><span id="ind-camara-nombre">—</span>
+                                    </span>
+                                    <span id="ind-conexion" class="stt-badge attd-badge-off" title="Conexión">
+                                        <i class="fa-solid fa-plug me-1"></i><span id="ind-conexion-texto">Sin señal</span>
+                                    </span>
+                                    <span id="ind-fps" class="stt-badge stt-badge-fps" title="Velocidad de decodificación">
+                                        <i class="fa-solid fa-gauge-high me-1"></i><span id="ind-fps-valor">0</span> FPS
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ingreso manual (respaldo si la cámara falla o el QR está dañado) -->
+                    <div class="row g-2 mt-3 align-items-end">
+                        <div class="col-md-8">
+                            <label class="stt-label mb-1" for="manual-qr"><i class="fa-solid fa-keyboard me-1"></i> Ingreso manual</label>
+                            <input type="text" id="manual-qr" class="form-control attd-manual" placeholder="Pega aquí el UUID del QR (credencial impresa o dañada)" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="col-md-4">
+                            <button class="stt-btn stt-btn-blue w-100" type="button" id="btn-manual">
+                                <i class="fa-solid fa-arrow-right-to-bracket me-1"></i> Registrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Error Alert Banner -->
+                    <div id="attd-error" class="stt-error d-none mt-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <i class="fa-solid fa-triangle-exclamation stt-error-icon"></i>
+                            <span class="stt-error-msg" id="attd-error-msg"></span>
+                        </div>
+                        <button class="stt-btn stt-btn-outline-error" type="button" id="btn-reintentar">
+                            <i class="fa-solid fa-rotate-right me-1"></i> Reintentar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- END: LEFT COLUMN -->
+
+        <!-- RIGHT COLUMN (Sidebars) -->
+        <div class="col-lg-4">
+            <!-- Date and Time Card -->
+            <div class="stt-card mb-4" data-purpose="datetime-sidebar">
+                <div class="stt-card-head">
+                    <i class="fa-solid fa-clock stt-card-head-icon"></i>
+                    <h3 class="stt-card-title">Fecha y Hora</h3>
+                </div>
+                <div class="card-body text-center">
+                    <p id="attd-fecha" class="stt-fecha mb-2">{{ fecha.strftime('%A %d de %B de %Y') }}</p>
+                    <div id="attd-hora" class="stt-hora">--:--:--</div>
+                    <div id="attd-bloque-actual" class="stt-bloque">
+                        {% if bloque %}
+                            <i class="fa-solid fa-layer-group me-1"></i> {{ bloque.nombre }}
+                        {% else %}
+                            <i class="fa-solid fa-pause me-1"></i> Sin bloque activo
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status of the Day Card -->
+            <div class="stt-card mb-4" data-purpose="status-sidebar">
+                <div class="stt-card-head">
+                    <i class="fa-solid fa-chart-simple stt-card-head-icon"></i>
+                    <h3 class="stt-card-title">Estado del Día</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="stt-stat">
+                                <div class="stt-stat-num stt-stat-green" id="cont-presentes">{{ conteos.PRESENTE }}</div>
+                                <div class="stt-stat-label"><span class="stt-stat-dot stt-dot-green"></span> Presentes</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stt-stat">
+                                <div class="stt-stat-num stt-stat-red" id="cont-ausentes">{{ conteos.AUSENTE }}</div>
+                                <div class="stt-stat-label"><span class="stt-stat-dot stt-dot-red"></span> Ausentes</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stt-stat">
+                                <div class="stt-stat-num stt-stat-yellow" id="cont-pendientes">{{ conteos.PENDIENTE }}</div>
+                                <div class="stt-stat-label"><span class="stt-stat-dot stt-dot-yellow"></span> Pendientes</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stt-stat">
+                                <div class="stt-stat-num stt-stat-orange" id="cont-fugas">{{ conteos.POSIBLE_FUGA }}</div>
+                                <div class="stt-stat-label"><span class="stt-stat-dot stt-dot-orange"></span> Posibles fugas</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stt-stat-list">
+                        <div class="stt-stat-list-row">
+                            <span>Pendientes de ingreso:</span>
+                            <strong id="cont-pend-ingreso">{{ pendientes_ingreso }}</strong>
+                        </div>
+                        <div class="stt-stat-list-row">
+                            <span>Hora límite de ingreso:</span>
+                            <strong>{{ config.hora_limite }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Latest Scans Card -->
+            <div class="stt-card" data-purpose="history-sidebar">
+                <div class="stt-card-head">
+                    <i class="fa-solid fa-clock-rotate-left stt-card-head-icon"></i>
+                    <h3 class="stt-card-title">Últimos escaneos</h3>
+                </div>
+                <ul class="list-group list-group-flush stt-lista" id="lista-ultimos">
+                    <li class="list-group-item attd-vacio">Sin escaneos todavía.</li>
+                </ul>
+            </div>
+        </div>
+        <!-- END: RIGHT COLUMN -->
+    </div>
+</div>
+
+<!-- Ficha emergente del alumno -->
+<div class="attd-overlay d-none" id="attd-overlay">
+    <div class="attd-popup attd-popup-green" id="attd-popup">
+        <button type="button" class="btn-close attd-close" id="attd-close" aria-label="Cerrar"></button>
+        <div class="attd-popup-body">
+            <div class="attd-avatar">
+                <img id="pop-foto" src="" alt="" class="d-none">
+                <i id="pop-avatar-fallback" class="fa-solid fa-user-graduate"></i>
+                <div class="attd-avatar-note" id="pop-foto-note"></div>
+            </div>
+            <div class="attd-popup-info">
+                <div class="attd-popup-badge" id="pop-badge"><i class="fa-solid fa-circle-check"></i> PRESENTE</div>
+                <h3 id="pop-nombre">—</h3>
+                <div class="attd-popup-meta">
+                    <span><i class="fa-solid fa-graduation-cap"></i> <span id="pop-curso">Sin curso asignado</span></span>
+                    <span><i class="fa-solid fa-barcode"></i> <span id="pop-codigo">Sin código</span></span>
+                    <span><i class="fa-solid fa-id-card"></i> RUN <span id="pop-run">RUN no registrado</span></span>
+                    <span><i class="fa-solid fa-envelope"></i> <span id="pop-email">Correo no registrado</span></span>
+                    <span><i class="fa-solid fa-calendar-plus"></i> Ingreso <span id="pop-fecha-ingreso">—</span></span>
+                    <span><i class="fa-solid fa-clock"></i> <span id="pop-hora">—</span></span>
+                    <span><i class="fa-solid fa-calendar-day"></i> <span id="pop-fecha">—</span></span>
+                    <span><i class="fa-solid fa-layer-group"></i> <span id="pop-bloque">—</span></span>
+                </div>
+                <div class="attd-popup-id" id="pop-uuid-row">
+                    <i class="fa-solid fa-fingerprint"></i> <span id="pop-uuid">—</span>
+                </div>
+                <div class="attd-popup-stats">
+                    <div>
+                        <strong id="pop-asistencias">0</strong>
+                        <small>Asistencias</small>
+                    </div>
+                    <div>
+                        <strong id="pop-porcentaje">—</strong>
+                        <small>% asistencia</small>
+                    </div>
+                    <div>
+                        <strong id="pop-ultima">—</strong>
+                        <small>Última asistencia</small>
+                    </div>
+                </div>
+                <div class="attd-popup-apoderado" id="pop-apoderado">
+                    <div class="attd-popup-apoderado-title"><i class="fa-solid fa-user-tie"></i> Apoderado</div>
+                    <div class="attd-popup-apoderado-row">
+                        <span><i class="fa-solid fa-user"></i> <span id="pop-ap-nombre">No registrado</span></span>
+                        <span><i class="fa-solid fa-envelope"></i> <span id="pop-ap-email">No registrado</span></span>
+                        <span><i class="fa-solid fa-phone"></i> <span id="pop-ap-telefono">No registrado</span></span>
+                    </div>
+                </div>
+                <div class="attd-popup-msg" id="pop-msg"></div>
+            </div>
+        </div>
+        <div class="attd-popup-footer" id="pop-footer"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script src="{{ url_for('static', filename='js/attendance_scanner.js') }}"></script>
+{% endblock %}

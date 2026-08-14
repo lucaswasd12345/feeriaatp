@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Mi Asistencia{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="attd-admin">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-clipboard-check" style="color:var(--primary-color)"></i> Mi Asistencia
+            <small class="text-muted fs-6">({{ total }} registros)</small></h2>
+        <a href="{{ url_for('auth.dashboard') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+    </div>
+
+    <!-- Resumen personal -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card attd-card shadow-sm text-center">
+                <div class="card-body py-3">
+                    <div class="display-6 fw-bold text-success">{{ presentes }}</div>
+                    <div class="small text-muted">Asistencias (PRESENTE)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card attd-card shadow-sm text-center">
+                <div class="card-body py-3">
+                    <div class="display-6 fw-bold">{{ total }}</div>
+                    <div class="small text-muted">Registros totales</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card attd-card shadow-sm text-center">
+                <div class="card-body py-3">
+                    <div class="display-6 fw-bold text-primary">{{ porcentaje ~ '%' if porcentaje is not none else '—' }}</div>
+                    <div class="small text-muted">Porcentaje de asistencia</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card attd-card shadow-sm text-center">
+                <div class="card-body py-3">
+                    <div class="display-6 fw-bold text-info" style="font-size:1.15rem">{{ ultima.strftime('%d/%m/%Y') if ultima else '—' }}</div>
+                    <div class="small text-muted">Última asistencia</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="card attd-card shadow-sm">
+        <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-clock-rotate-left"></i> Historial de escaneos</h6></div>
+        <div class="table-responsive">
+            <table class="table attd-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Bloque</th>
+                        <th>Estado</th>
+                        <th>Retraso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in registros %}
+                    <tr>
+                        <td>{{ r.fecha.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ r.hora | fmt_hora }}</td>
+                        <td>{{ r.bloque_nombre or 'Sin bloque' }} <small class="text-muted">{{ r.bloque_tipo or '' }}</small></td>
+                        <td>
+                            {% if r.estado == 'PRESENTE' %}
+                                <span class="badge attd-badge-success">PRESENTE</span>
+                            {% elif r.estado == 'AUSENTE' %}
+                                <span class="badge attd-badge-danger">AUSENTE</span>
+                            {% elif r.estado == 'PENDIENTE' %}
+                                <span class="badge attd-badge-warning">PENDIENTE</span>
+                            {% else %}
+                                <span class="badge attd-badge-orange">POSIBLE FUGA</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.minutos_retraso or 0 }} min</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">Aún no tienes registros de asistencia.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if total_paginas > 1 %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    {% if pagina > 1 %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('auth.mi_asistencia', pagina=pagina-1) }}">&laquo;</a></li>
+                    {% endif %}
+                    {% for p in range(1, total_paginas + 1) %}
+                        {% if p == pagina %}
+                        <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                        {% elif p <= 3 or p > total_paginas - 3 or (p >= pagina - 1 and p <= pagina + 1) %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('auth.mi_asistencia', pagina=p) }}">{{ p }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagina < total_paginas %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('auth.mi_asistencia', pagina=pagina+1) }}">&raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

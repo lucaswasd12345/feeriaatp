@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Consultar Estudiante{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="attd-admin" style="max-width:1100px;margin:0 auto">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="attd-h2 mb-0"><i class="fa-solid fa-magnifying-glass" style="color:var(--primary-color)"></i> Consultar Estudiante</h2>
+        <a href="{{ url_for('attendance.vista_escaneo') }}" class="btn btn-outline-primary"><i class="fa-solid fa-qrcode"></i> Volver al Escáner</a>
+    </div>
+
+    <p class="text-muted">Busca por <strong>nombre</strong>, <strong>RUN</strong> o <strong>código de estudiante</strong> para verificar identidad y el estado de hoy sin necesidad de escanear el QR.</p>
+
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-auto flex-grow-1">
+            <input type="search" name="q" class="form-control" value="{{ termino }}" placeholder="Nombre, RUN o código de estudiante..." autofocus>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+        </div>
+    </form>
+
+    {% if termino %}
+        {% if resultados %}
+        <div class="card attd-card shadow-sm">
+            <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-users"></i> Resultados ({{ resultados|length }})</h6></div>
+            <div class="table-responsive">
+                <table class="table attd-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Foto</th>
+                            <th>Alumno</th>
+                            <th>RUN</th>
+                            <th>Código</th>
+                            <th>Curso</th>
+                            <th>Estado de hoy</th>
+                            <th>Contacto apoderado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in resultados %}
+                        <tr>
+                            <td>
+                                {% if r.foto_base64 %}
+                                <img src="data:image/jpeg;base64,{{ r.foto_base64 }}" alt="Foto" class="rounded" style="width:48px;height:48px;object-fit:cover">
+                                {% else %}
+                                <span class="badge bg-secondary"><i class="fa-solid fa-user"></i></span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ r.alumno_nombre }} {{ r.alumno_apellido }}</strong>
+                                {% if not r.activo %}<span class="badge bg-secondary ms-1">Inactivo</span>{% endif %}
+                                <div><small class="text-muted">@{{ r.usuario_username }}</small></div>
+                            </td>
+                            <td><span class="attd-mono">{{ r.run or '—' }}</span></td>
+                            <td><span class="attd-mono">{{ r.codigo_estudiante or '—' }}</span></td>
+                            <td>{{ r.curso_nombre or '—' }}</td>
+                            <td>
+                                {% if r.hoy %}
+                                    {% for a in r.hoy %}
+                                    <div>
+                                        {% if a.estado == 'PRESENTE' %}
+                                            <span class="badge attd-badge-success">{{ a.bloque_nombre or 'Ingreso' }}: PRESENTE</span>
+                                        {% elif a.estado == 'AUSENTE' %}
+                                            <span class="badge attd-badge-danger">{{ a.bloque_nombre or 'Ingreso' }}: AUSENTE</span>
+                                        {% elif a.estado == 'PENDIENTE' %}
+                                            <span class="badge attd-badge-warning">{{ a.bloque_nombre or 'Ingreso' }}: PENDIENTE</span>
+                                        {% else %}
+                                            <span class="badge attd-badge-orange">{{ a.bloque_nombre or 'Ingreso' }}: POSIBLE FUGA</span>
+                                        {% endif %}
+                                        {% if a.justificacion %}<span class="badge attd-badge-warning" title="{{ a.justificacion }}">Justificada</span>{% endif %}
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="badge bg-secondary">SIN REGISTRO HOY</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.apoderado_nombre %}{{ r.apoderado_nombre }}<br>{% endif %}
+                                <small class="text-muted">{{ r.apoderado_email or '—' }}{% if r.apoderado_telefono %} · {{ r.apoderado_telefono }}{% endif %}</small>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> No se encontraron estudiantes que coincidan con «{{ termino }}».</div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

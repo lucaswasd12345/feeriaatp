@@ -1,0 +1,106 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Detalle de Usuario{% endblock %}
+
+{% block admin_content %}
+<nav style="margin-bottom:1.5rem">
+    <a href="{{ url_for('admin.listar_usuarios') }}" class="btn btn-primary" style="padding:0.5rem 1rem;font-size:0.9rem"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+</nav>
+
+<div class="admin-grid-2">
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-user"></i> {{ usuario.nombre }} {{ usuario.apellido }}</h3></div>
+        <div class="grid-card-body">
+            <div class="profile-data-list">
+                <div class="profile-data-item"><span class="profile-data-label">ID</span><span class="profile-data-value code-value">#{{ usuario.id }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Nombre</span><span class="profile-data-value">{{ usuario.nombre }} {{ usuario.apellido }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Email</span><span class="profile-data-value">{{ usuario.email }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Usuario</span><span class="profile-data-value">@{{ usuario.username }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Rol</span><span class="profile-data-value">
+                    <span class="admin-badge" style="font-size:0.75rem;background:{{ 'var(--primary-light)' if usuario.rol == 'administrador' else '#f1f5f9' }};color:{{ 'var(--primary-color)' if usuario.rol == 'administrador' else 'var(--text-muted)' }}">{{ usuario.rol }}</span>
+                </span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Registro</span><span class="profile-data-value">{{ usuario.created_at.strftime('%d/%m/%Y %H:%M') if usuario.created_at else '' }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-screwdriver-wrench"></i> Acciones</h3></div>
+        <div class="grid-card-body" style="display:flex;flex-direction:column;gap:0.75rem">
+            <form method="POST" action="{{ url_for('admin.cambiar_rol', user_id=usuario.id) }}" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <label style="font-size:0.9rem;font-weight:500">Cambiar rol:</label>
+                <select name="rol" style="padding:0.5rem;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-family:inherit">
+                    <option value="usuario" {{ 'selected' if usuario.rol == 'usuario' }}>Usuario</option>
+                    <option value="inspector" {{ 'selected' if usuario.rol == 'inspector' }}>Inspector</option>
+                    <option value="administrador" {{ 'selected' if usuario.rol == 'administrador' }}>Administrador</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="padding:0.5rem 1rem;font-size:0.85rem"><i class="fa-solid fa-check"></i> Guardar</button>
+            </form>
+            <hr class="card-divider">
+            {% if usuario.id != session.get('user_id') %}
+            <form method="POST" action="{{ url_for('admin.eliminar_usuario', user_id=usuario.id) }}" onsubmit="return confirm('¿Desactivar este usuario? La cuenta se conserva y puede reactivarse después.');">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-block"><i class="fa-solid fa-user-slash"></i> Desactivar Usuario</button>
+            </form>
+            {% else %}
+            <p style="font-size:0.85rem;color:var(--text-muted)">No puedes desactivar tu propia cuenta.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="admin-grid-2" style="margin-top:1.5rem">
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-qrcode"></i> Código QR</h3></div>
+        <div class="grid-card-body" style="text-align:center">
+            {% if codigo_qr %}
+                <div class="profile-qr-frame" style="margin:0 auto 1rem">
+                    <img src="data:image/png;base64,{{ codigo_qr.imagen_base64 }}" alt="QR de {{ usuario.nombre }}" style="width:180px;height:180px;object-fit:contain">
+                </div>
+                <p style="font-size:0.85rem;color:var(--text-muted);word-break:break-all;margin-bottom:0.5rem"><strong>UUID:</strong> {{ codigo_qr.contenido }}</p>
+                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1rem">Creado: {{ codigo_qr.created_at.strftime('%d/%m/%Y %H:%M') if codigo_qr.created_at else '' }}</p>
+                <div style="display:flex;gap:0.5rem;justify-content:center">
+                    <a href="data:image/png;base64,{{ codigo_qr.imagen_base64 }}" download="QR_{{ usuario.username }}.png" class="btn btn-primary" style="padding:0.5rem 1rem;font-size:0.85rem"><i class="fa-solid fa-download"></i> Descargar</a>
+                    <form method="POST" action="{{ url_for('admin.regenerar_qr_usuario', user_id=usuario.id) }}" onsubmit="return confirm('¿Regenerar el QR? El anterior dejará de ser válido.');" style="display:inline">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-warning btn-sm" style="font-size:0.85rem"><i class="fa-solid fa-arrows-rotate"></i> Regenerar</button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="no-qr-placeholder">
+                    <i class="fa-solid fa-qrcode placeholder-icon"></i>
+                    <p>Este usuario no tiene código QR.</p>
+                </div>
+                <form method="POST" action="{{ url_for('admin.generar_qr_usuario', user_id=usuario.id) }}" onsubmit="return confirm('¿Generar el código QR para {{ usuario.nombre }} {{ usuario.apellido }}?');" style="margin-top:1rem">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-primary" style="padding:0.5rem 1rem;font-size:0.85rem"><i class="fa-solid fa-qrcode"></i> Generar QR</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="grid-card">
+        <div class="grid-card-header"><h3><i class="fa-solid fa-shield"></i> Seguridad</h3></div>
+        <div class="grid-card-body">
+            <div class="profile-data-list">
+                <div class="profile-data-item"><span class="profile-data-label">Cuenta</span><span class="profile-data-value {{ 'text-success' if usuario.activo else 'text-danger' }}"><i class="fa-solid {{ 'fa-circle-check' if usuario.activo else 'fa-circle-xmark' }}"></i> {{ 'Activa' if usuario.activo else 'Desactivada' }}</span></div>
+                <div class="profile-data-item"><span class="profile-data-label">Contraseña</span><span class="profile-data-value"><i class="fa-solid fa-lock"></i> Protegida</span></div>
+                <hr class="card-divider">
+                <p style="font-size:0.9rem;font-weight:500;margin-bottom:0.5rem"><i class="fa-solid fa-key"></i> Restablecer contraseña</p>
+                <form method="POST" action="{{ url_for('admin.restablecer_contrasena', user_id=usuario.id) }}" onsubmit="var p1=this.querySelector('input[name=nueva_contrasena]');var p2=this.querySelector('input[name=confirmar_contrasena]');if(p1.value.length<8){alert('La contraseña debe tener al menos 8 caracteres.');return false;}if(p1.value!==p2.value){alert('Las contraseñas no coinciden.');return false;}return confirm('¿Restablecer la contraseña de este usuario?');">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <input type="password" name="nueva_contrasena" placeholder="Nueva contraseña (mín. 8)" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-family:inherit">
+                    <input type="password" name="confirmar_contrasena" placeholder="Confirmar contraseña" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-family:inherit">
+                    <button type="submit" class="btn btn-warning btn-block"><i class="fa-solid fa-arrows-rotate"></i> Restablecer contraseña</button>
+                </form>
+                {% if not usuario.activo %}
+                <form method="POST" action="{{ url_for('admin.reactivar_usuario', user_id=usuario.id) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success btn-block"><i class="fa-solid fa-user-check"></i> Reactivar cuenta</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
