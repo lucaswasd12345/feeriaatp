@@ -28,6 +28,12 @@ class Config:
     # Duración de la sesión (30 minutos)
     PERMANENT_SESSION_LIFETIME = 1800
 
+    # Límite de tamaño de petición (evita agotar memoria con peticiones
+    # gigantes; sin esto Flask/Werkzeug no limitan el tamaño del body, ni
+    # siquiera en endpoints públicos sin sesión como /login o /register).
+    # 16 MB cubre con margen una foto de alumno en base64.
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024
+
     # Endurecimiento de cookies de sesión
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'

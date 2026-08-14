@@ -37,6 +37,20 @@ def create_app():
     # Protección CSRF global (valida todo POST) + token en plantillas
     init_csrf(app)
 
+    @app.after_request
+    def _cabeceras_seguridad(response):
+        """Cabeceras de defensa en profundidad, sin efecto sobre recursos
+        externos (CDN de Bootstrap/Chart.js/fuentes) ni sobre scripts/estilos
+        inline: no se agrega Content-Security-Policy porque construirla bien
+        requeriría auditar visualmente cada plantilla en un navegador para no
+        romper el escáner QR u otras vistas.
+        """
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'DENY')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault('Permissions-Policy', 'camera=(self), geolocation=(), microphone=()')
+        return response
+
     # Filtro Jinja para formatear horas (TIME de MySQL llega como timedelta)
     import datetime
     @app.template_filter('fmt_hora')
