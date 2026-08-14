@@ -252,6 +252,10 @@
     function abrirModal(tipo) {
         var cfg = CARD_CFG[tipo];
         if (!cfg) return;
+        // Si ya había un polling de "fugas" corriendo (modal reabierto con otro
+        // tipo sin pasar por cerrarModal), se limpia siempre aquí para no dejar
+        // un setInterval huérfano corriendo en segundo plano.
+        if (fugaTimer) { clearInterval(fugaTimer); fugaTimer = null; }
         modalTipo = tipo;
         modalAbierto = true;
 

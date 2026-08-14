@@ -217,15 +217,28 @@
         const vacio = lista.querySelector('.attd-vacio');
         if (vacio) vacio.remove();
 
+        // Construido con DOM (no innerHTML): alumno.nombre/curso son datos que
+        // el propio estudiante escribe libremente al registrarse, así que no
+        // son de confianza — insertarlos vía innerHTML permitiría HTML/JS
+        // arbitrario en la sesión del inspector.
         const li = document.createElement('li');
         li.className = 'list-group-item d-flex justify-content-between align-items-center';
-        li.innerHTML = `
-            <span>
-                <i class="fa-solid fa-circle-check text-success me-1"></i>
-                <strong>${alumno.nombre}</strong>
-                <small class="text-muted d-block">${alumno.curso || ''}</small>
-            </span>
-            <small class="text-muted">${alumno.hora}</small>`;
+
+        const izquierda = document.createElement('span');
+        const icono = document.createElement('i');
+        icono.className = 'fa-solid fa-circle-check text-success me-1';
+        const nombre = document.createElement('strong');
+        nombre.textContent = alumno.nombre;
+        const curso = document.createElement('small');
+        curso.className = 'text-muted d-block';
+        curso.textContent = alumno.curso || '';
+        izquierda.append(icono, nombre, curso);
+
+        const hora = document.createElement('small');
+        hora.className = 'text-muted';
+        hora.textContent = alumno.hora;
+
+        li.append(izquierda, hora);
         lista.prepend(li);
 
         while (lista.children.length > 8) lista.removeChild(lista.lastChild);

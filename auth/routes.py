@@ -78,6 +78,10 @@ def register():
             flash('Por favor ingresa un correo electrónico válido.', 'error')
             return render_template('register.html')
 
+        if len(username) < 4:
+            flash('El nombre de usuario debe tener al menos 4 caracteres.', 'error')
+            return render_template('register.html')
+
         if len(password) < 8:
             flash('La contraseña debe tener al menos 8 caracteres.', 'error')
             return render_template('register.html')
