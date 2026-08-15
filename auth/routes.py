@@ -174,10 +174,18 @@ def dashboard():
         session.clear()
         flash('Tu usuario ya no se encuentra activo.', 'error')
         return redirect(url_for('auth.login'))
+    alumno = Alumno.buscar_por_usuario_id(session['user_id'])
+    # Un estudiante con la ficha incompleta debe completarla antes de ver su
+    # panel, igual que en el login (_destino_segun_rol) y en /mi-asistencia;
+    # antes solo se exigía al iniciar sesión, así que visitar /dashboard
+    # directamente (marcador, botón atrás) mostraba un panel vacío sin
+    # guiar a completar el perfil. No aplica a admin/inspector (nunca
+    # tienen ficha de alumno).
+    if session.get('user_rol') == 'usuario' and _alumno_incompleto(alumno):
+        return redirect(url_for('auth.completar_perfil'))
     codigo_qr = CodigoQR.obtener_por_usuario(session['user_id'])
     total_usuarios = Usuario.contar_usuarios()
     total_qrs = CodigoQR.contar_total()
-    alumno = Alumno.buscar_por_usuario_id(session['user_id'])
     curso = None
     if alumno and alumno.curso_id:
         curso = Curso.obtener(alumno.curso_id)
