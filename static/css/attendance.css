@@ -409,38 +409,44 @@
    ========================================================================== */
 .stt-admin-wrap { padding-bottom: 2rem; }
 
-/* Page Header */
-.stt-page-header { margin-bottom: 1.5rem; }
+/* Page Header — título + botón Salir en una sola fila (alineación horizontal) */
+.stt-page-header {
+    display: flex; flex-direction: column; gap: .75rem;
+    justify-content: space-between; margin-bottom: 1.25rem;
+}
+@media (min-width: 640px) { .stt-page-header { flex-direction: row; align-items: center; } }
 .stt-page-title { display: flex; align-items: center; margin-bottom: .375rem; }
 .stt-page-title-icon { color: var(--inst-blue); font-size: 1.75rem; margin-right: .75rem; }
 .stt-page-h1 { margin: 0; font-size: 1.875rem; font-weight: 700; color: var(--inst-navy); }
 .stt-page-sub { margin: 0; font-size: .875rem; color: var(--inst-gray-600); }
 .stt-page-user { font-weight: 500; color: #374151; }
 .stt-crown { color: #9CA3AF; margin: 0 .25rem; }
-
-/* Action buttons */
-.stt-action { margin-bottom: 1.5rem; }
+.stt-page-header .stt-btn-red-solid { align-self: flex-start; }
+@media (min-width: 640px) { .stt-page-header .stt-btn-red-solid { align-self: center; } }
 
 /* Section: Control de Asistencia */
-.stt-control { margin-bottom: 2rem; }
-.stt-control-head { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.stt-control { margin-bottom: 1.25rem; }
+.stt-control-head { display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
 @media (min-width: 768px) { .stt-control-head { flex-direction: row; align-items: center; } }
 .stt-control-title { margin: 0 0 .25rem; display: flex; align-items: center; gap: .5rem; font-size: 1.25rem; font-weight: 700; color: var(--inst-navy); }
 .stt-control-title i { color: var(--inst-blue); }
 .stt-control-sub { margin: 0; font-size: .75rem; color: var(--inst-gray-400); }
 .stt-control-bloque { font-weight: 600; color: #374151; }
-.stt-control-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+/* Jerarquía: Escáner (primaria) + accesos secundarios agrupados a la izquierda,
+   "Ejecutar ahora" (acción administrativa infrecuente) separado a la derecha */
+.stt-control-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .stt-control-actions form { margin: 0; }
+.stt-control-actions-admin { margin-left: auto; }
 
-/* Stat cards (usuarios / métricas) */
-.stt-dstat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+/* Stat cards (usuarios / métricas) — más compactas */
+.stt-dstat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: .75rem; }
 @media (min-width: 768px) { .stt-dstat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 992px) { .stt-dstat-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 .stt-dstat-card {
     background: #fff; border: 1px solid #E5E7EB; border-radius: .5rem;
     box-shadow: 0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.06);
-    padding: 1.5rem 1rem; display: flex; flex-direction: column; align-items: center;
+    padding: 1.125rem 1rem; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; position: relative; overflow: hidden;
     cursor: pointer;
 }
@@ -449,12 +455,10 @@
 .stt-dstat-card--retrasos { border-left: 4px solid #F59E0B; }
 .stt-dstat-card--pendientes { border-left: 4px solid #D97706; }
 .stt-dstat-card--fugas { border-left: 4px solid #EA580C; }
-.stt-dstat-card--correos { border-left: 4px solid #8B5CF6; }
-.stt-dstat-card--escaneos { border-left: 4px solid #0EA5E9; }
 
 .stt-dstat-icon {
-    width: 40px; height: 40px; border-radius: .375rem; display: flex; align-items: center;
-    justify-content: center; margin-bottom: 1rem; font-size: 1.125rem;
+    width: 34px; height: 34px; border-radius: .375rem; display: flex; align-items: center;
+    justify-content: center; margin-bottom: .625rem; font-size: 1rem;
     background: #F3F4F6; color: #4B5563;
 }
 .stt-dstat-card--presentes .stt-dstat-icon { background: #D1FAE5; color: #059669; }
@@ -462,24 +466,40 @@
 .stt-dstat-card--retrasos .stt-dstat-icon { background: #FEF3C7; color: #D97706; }
 .stt-dstat-card--pendientes .stt-dstat-icon { background: #FFEDD5; color: #C2410C; }
 .stt-dstat-card--fugas .stt-dstat-icon { background: #FFEDD5; color: #C2410C; }
-.stt-dstat-card--correos .stt-dstat-icon { background: #EDE9FE; color: #7C3AED; }
-.stt-dstat-card--escaneos .stt-dstat-icon { background: #E0F2FE; color: #0284C7; }
 
-.stt-dstat-value { font-size: 1.875rem; font-weight: 700; color: #111827; line-height: 1.2; }
+.stt-dstat-value { font-size: 1.625rem; font-weight: 700; color: #111827; line-height: 1.2; }
 .stt-dstat-label { font-size: .75rem; color: #6B7280; margin-top: .25rem; }
 
-/* Charts cards */
-.stt-chart-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+/* Fila de estadísticas secundarias — chips compactos que no estiran la grilla
+   de 5 columnas, marcando jerarquía visual frente a las tarjetas principales */
+.stt-dstat-row-sec { display: flex; flex-wrap: wrap; gap: .625rem; }
+.stt-dstat-chip {
+    display: flex; align-items: center; gap: .625rem;
+    background: #fff; border: 1px solid #E5E7EB; border-radius: .5rem;
+    padding: .5rem .875rem; cursor: pointer; flex: 0 1 auto;
+}
+.stt-dstat-chip-icon {
+    width: 28px; height: 28px; border-radius: .375rem; display: flex; align-items: center;
+    justify-content: center; font-size: .8rem; flex-shrink: 0;
+    background: #F3F4F6; color: #4B5563;
+}
+.stt-dstat-chip--correos .stt-dstat-chip-icon { background: #EDE9FE; color: #7C3AED; }
+.stt-dstat-chip--escaneos .stt-dstat-chip-icon { background: #E0F2FE; color: #0284C7; }
+.stt-dstat-chip-value { font-size: 1.125rem; font-weight: 700; color: #111827; line-height: 1.2; }
+.stt-dstat-chip-label { font-size: .7rem; color: #6B7280; }
+
+/* Charts cards — más bajas para reducir el scroll */
+.stt-chart-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
 @media (min-width: 992px) { .stt-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stt-chart-card {
     background: #fff; border: 1px solid #E5E7EB; border-radius: .5rem;
     box-shadow: 0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.06);
-    overflow: hidden; display: flex; flex-direction: column; height: 20rem;
+    overflow: hidden; display: flex; flex-direction: column; height: 17rem;
 }
-.stt-chart-head { display: flex; align-items: center; gap: .5rem; padding: .75rem 1rem; background: #F9FAFB; border-bottom: 1px solid #E5E7EB; }
+.stt-chart-head { display: flex; align-items: center; gap: .5rem; padding: .625rem 1rem; background: #F9FAFB; border-bottom: 1px solid #E5E7EB; }
 .stt-chart-head-icon { color: #6B7280; }
 .stt-chart-title { margin: 0; font-size: .875rem; font-weight: 600; color: var(--inst-navy); }
-.stt-chart-body { flex: 1 1 auto; padding: 1rem; position: relative; min-height: 0; }
+.stt-chart-body { flex: 1 1 auto; padding: .875rem; position: relative; min-height: 0; }
 .stt-chart-body canvas { width: 100% !important; }
 
 /* Contador de notificaciones no leídas */
@@ -494,6 +514,8 @@
 .stt-btn-red-solid:hover { background: #b91c1c; color: #fff; }
 .stt-btn-amber { background: #f59e0b; color: #fff; }
 .stt-btn-amber:hover { background: #d97706; color: #fff; }
+.stt-btn-outline-amber { background: #fff; color: #b45309; border: 1px solid #f59e0b; }
+.stt-btn-outline-amber:hover { background: #fffbeb; color: #b45309; }
 .stt-btn-sm { padding: .375rem .75rem; font-size: .8rem; }
 
 /* Las tarjetas clicables conservan su feedback de interacción */
@@ -525,21 +547,34 @@
 .m3-crown { color: var(--inst-navy); font-size: .875rem; }
 
 /* Metric cards */
-.m3-metric-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+.m3-metric-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
 @media (min-width: 768px) { .m3-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 992px) { .m3-metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.m3-metric-grid-sec { margin-bottom: 1.5rem; }
 
 .m3-metric {
     background: #fff; border: 1px solid var(--inst-gray-200); border-radius: .5rem;
     padding: 1rem; display: flex; align-items: center; gap: 1rem;
-    transition: box-shadow .15s ease;
 }
-.m3-metric:hover { box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* Solo las métricas que son enlace (a.m3-metric) se comportan como
+   clicables; las que son solo desgloses informativos (div.m3-metric,
+   p.ej. Administradores / Usuarios Estándar) no insinúan interacción. */
+a.m3-metric {
+    text-decoration: none; color: inherit; transition: box-shadow .15s ease, border-color .15s ease;
+}
+a.m3-metric:hover, a.m3-metric:focus-visible {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .1); border-color: var(--inst-blue);
+}
+a.m3-metric:focus-visible { outline: 2px solid var(--inst-blue); outline-offset: 2px; }
 .m3-metric-icon {
     width: 64px; height: 64px; border-radius: 999px; flex-shrink: 0;
     background: var(--ds-primary-050); color: var(--inst-navy); font-size: 1.5rem;
     display: flex; align-items: center; justify-content: center;
 }
+/* Variante de alerta: usada cuando hay notificaciones sin leer, para que
+   la métrica llame la atención apenas se entra al dashboard. */
+.m3-metric-alert .m3-metric-icon { background: #FEE2E2; color: #DC2626; }
+.m3-metric-alert .m3-metric-value { color: #DC2626; }
 .m3-metric-value { font-size: 1.5rem; font-weight: 600; color: var(--inst-navy); line-height: 1.2; }
 .m3-metric-label {
     font-size: .75rem; font-weight: 700; letter-spacing: .05em;
@@ -547,7 +582,7 @@
 }
 
 /* Two-column layout */
-.m3-cols { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+.m3-cols { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
 @media (min-width: 992px) { .m3-cols { grid-template-columns: 2fr 1fr; align-items: start; } }
 
 /* Cards */
@@ -556,6 +591,7 @@
     overflow: hidden; display: flex; flex-direction: column;
 }
 .m3-card-head { display: flex; align-items: center; gap: .5rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--inst-gray-200); }
+.m3-card-head-action { margin-left: auto; }
 .m3-card-head-icon { color: var(--inst-navy); }
 .m3-card-title { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--inst-navy); }
 .m3-card-body { padding: 1rem 1.25rem; }
@@ -572,6 +608,8 @@
 .m3-table tbody tr:last-child td { border-bottom: none; }
 .m3-table tbody tr:hover { background: var(--ds-primary-050); }
 .m3-dim { color: var(--inst-gray-600); }
+.m3-row-link { color: var(--inst-navy); font-weight: 500; text-decoration: none; }
+.m3-row-link:hover, .m3-row-link:focus-visible { text-decoration: underline; }
 .m3-right { text-align: right; }
 .m3-mono { font-family: 'JetBrains Mono', monospace; font-size: .8125rem; color: var(--inst-gray-600); }
 .m3-empty { text-align: center; color: var(--inst-gray-600); padding: 1.5rem 0; }
@@ -591,6 +629,23 @@
 .m3-btn-outline:hover { background: var(--ds-primary-050); color: var(--inst-navy); }
 .m3-btn-danger-solid { background: #dc2626; color: #fff; }
 .m3-btn-danger-solid:hover { background: #b91c1c; color: #fff; }
+.m3-btn-sm { padding: .375rem .75rem; font-size: .8rem; }
+
+/* Actividad reciente (auditoría) — rectángulo de ancho completo: los ítems
+   se acomodan en fila (grid auto-fit) en vez de apilarse en una lista larga,
+   así el bloque no sigue empujando el scroll hacia abajo. */
+.m3-activity-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem 1.5rem;
+}
+.m3-activity-item {
+    display: flex; align-items: flex-start; gap: .625rem;
+    padding-left: .875rem; border-left: 2px solid var(--inst-gray-200);
+}
+.m3-activity-icon { color: var(--inst-blue); font-size: .5rem; margin-top: .375rem; flex-shrink: 0; }
+.m3-activity-body { display: flex; flex-direction: column; font-size: .8125rem; min-width: 0; }
+.m3-activity-accion { font-weight: 600; color: var(--inst-navy); }
+.m3-activity-time { font-size: .7rem; margin-top: .125rem; }
 
 /* ==========================================================================
    ALINEACIÓN DE BOOTSTRAP AL DESIGN SYSTEM GLOBAL

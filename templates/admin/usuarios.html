@@ -26,7 +26,7 @@
 <div class="admin-toolbar">
     <h2 style="font-size:1.3rem;font-weight:600"><i class="fa-solid fa-users"></i> Usuarios <small style="color:var(--text-muted);font-weight:400">({{ total }} registrados)</small></h2>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-        <button class="btn btn-primary" onclick="document.getElementById('crear-usuario').classList.toggle('d-none');this.classList.toggle('active')"><i class="fa-solid fa-user-plus"></i> Nuevo usuario</button>
+        <button type="button" class="btn btn-primary" id="btn-abrir-crear-usuario"><i class="fa-solid fa-user-plus"></i> Nuevo usuario</button>
         <form method="GET" action="{{ url_for('admin.listar_usuarios') }}" class="search-box">
             <input type="text" name="busqueda" placeholder="Buscar por nombre, email o usuario..." value="{{ busqueda }}">
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
@@ -35,24 +35,35 @@
     </div>
 </div>
 
-<div id="crear-usuario" class="d-none" style="background:var(--ds-neutral);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:1.2rem;margin-bottom:1.5rem">
-    <h3 style="font-size:1rem;font-weight:600;margin-bottom:1rem"><i class="fa-solid fa-user-plus"></i> Crear cuenta de usuario</h3>
-    <form method="POST" action="{{ url_for('admin.crear_usuario') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;align-items:end">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-        <div><label style="font-size:0.8rem;color:var(--text-muted)">Nombre</label><input type="text" name="nombre" class="form-control" required></div>
-        <div><label style="font-size:0.8rem;color:var(--text-muted)">Apellido</label><input type="text" name="apellido" class="form-control" required></div>
-        <div><label style="font-size:0.8rem;color:var(--text-muted)">Email</label><input type="email" name="email" class="form-control" required></div>
-        <div><label style="font-size:0.8rem;color:var(--text-muted)">Usuario</label><input type="text" name="username" class="form-control" required></div>
-        <div><label style="font-size:0.8rem;color:var(--text-muted)">Contraseña (mín. 8)</label><input type="password" name="password" class="form-control" required></div>
-        <div><label style="font-size:0.8rem;color:var(--text-muted)">Rol</label>
-            <select name="rol" class="form-select">
-                <option value="usuario">Usuario (estudiante)</option>
-                <option value="inspector">Inspector</option>
-                <option value="administrador">Administrador</option>
-            </select>
+<div class="modal" id="modal-crear-usuario" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-plus"></i> Crear cuenta de usuario</h3>
+                <button type="button" class="modal-close" id="btn-cerrar-crear-usuario" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('admin.crear_usuario') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.9rem">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div><label style="font-size:0.8rem;color:var(--text-muted)">Nombre</label><input type="text" name="nombre" class="form-control" required></div>
+                    <div><label style="font-size:0.8rem;color:var(--text-muted)">Apellido</label><input type="text" name="apellido" class="form-control" required></div>
+                    <div><label style="font-size:0.8rem;color:var(--text-muted)">Email</label><input type="email" name="email" class="form-control" required></div>
+                    <div><label style="font-size:0.8rem;color:var(--text-muted)">Usuario</label><input type="text" name="username" class="form-control" required></div>
+                    <div><label style="font-size:0.8rem;color:var(--text-muted)">Contraseña (mín. 8)</label><input type="password" name="password" class="form-control" required></div>
+                    <div><label style="font-size:0.8rem;color:var(--text-muted)">Rol</label>
+                        <select name="rol" class="form-select">
+                            <option value="usuario">Usuario (estudiante)</option>
+                            <option value="inspector">Inspector</option>
+                            <option value="administrador">Administrador</option>
+                        </select>
+                    </div>
+                    <div style="grid-column:1/-1;text-align:right">
+                        <button type="submit" class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-floppy-disk"></i> Crear</button>
+                    </div>
+                </form>
+            </div>
         </div>
-        <button type="submit" class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-floppy-disk"></i> Crear</button>
-    </form>
+    </div>
 </div>
 
 <div class="table-wrap">
@@ -111,4 +122,34 @@
     {% endif %}
 </div>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var modal = document.getElementById('modal-crear-usuario');
+    var abrir = document.getElementById('btn-abrir-crear-usuario');
+    var cerrar = document.getElementById('btn-cerrar-crear-usuario');
+
+    function abrirModal() {
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        var primerInput = modal.querySelector('input, select');
+        if (primerInput) primerInput.focus();
+    }
+    function cerrarModal() {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    abrir.addEventListener('click', abrirModal);
+    cerrar.addEventListener('click', cerrarModal);
+    modal.addEventListener('click', function (e) {
+        if (e.target === modal) cerrarModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('show')) cerrarModal();
+    });
+})();
+</script>
 {% endblock %}

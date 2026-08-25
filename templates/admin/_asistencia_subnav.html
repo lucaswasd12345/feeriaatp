@@ -1,0 +1,15 @@
+{% set _asistencia_links = [
+    ('admin.dashboard_asistencia', 'fa-chart-pie', 'Dashboard'),
+    ('admin.listar_alumnos', 'fa-users', 'Alumnos'),
+    ('admin.asistencia_por_curso', 'fa-book-open', 'Por curso'),
+    ('admin.alumnos_en_riesgo', 'fa-triangle-exclamation', 'Riesgo'),
+    ('admin.listar_escaneos', 'fa-camera', 'Escaneos'),
+    ('admin.bloques_asistencia', 'fa-calendar-days', 'Bloques'),
+] %}
+<div class="stt-module-nav mb-4" style="display:flex;flex-wrap:wrap;gap:0.5rem">
+    {% for ep, icon, label in _asistencia_links %}
+    <a href="{{ url_for(ep) }}" class="stt-btn stt-btn-outline stt-btn-sm {{ 'stt-btn-blue' if request.endpoint == ep }}">
+        <i class="fa-solid {{ icon }} me-1"></i> {{ label }}
+    </a>
+    {% endfor %}
+</div>

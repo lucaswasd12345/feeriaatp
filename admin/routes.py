@@ -8,7 +8,7 @@ from . import admin_bp
 from auth.decorators import admin_required
 from auth.models import Usuario, CodigoQR
 from auth.qr_handler import generar_codigo_qr_base64
-from attendance.models import Auditoria
+from attendance.models import Auditoria, Alumno, Curso, Notificacion
 from security import email_valido
 
 logger = logging.getLogger(__name__)
@@ -33,11 +33,21 @@ def dashboard():
     total_administradores = Usuario.contar_administradores()
     total_qrs = CodigoQR.contar_total()
     usuarios_recientes = Usuario.obtener_recientes(5)
+    total_alumnos = Alumno.contar_todos()
+    total_cursos = len(Curso.listar_todos())
+    notificaciones_no_leidas = Notificacion.contar_no_leidas()
+    auditoria_reciente = Auditoria.listar(limite=5)
+    total_auditoria = Auditoria.contar()
     return render_template('admin/dashboard.html',
                            total_usuarios=total_usuarios,
                            total_administradores=total_administradores,
                            total_qrs=total_qrs,
-                           usuarios_recientes=usuarios_recientes)
+                           usuarios_recientes=usuarios_recientes,
+                           total_alumnos=total_alumnos,
+                           total_cursos=total_cursos,
+                           notificaciones_no_leidas=notificaciones_no_leidas,
+                           auditoria_reciente=auditoria_reciente,
+                           total_auditoria=total_auditoria)
 
 
 @admin_bp.route('/usuarios')

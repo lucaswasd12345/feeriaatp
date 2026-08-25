@@ -7,16 +7,18 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
 {% endblock %}
 
+{% block admin_subnav %}{% include 'admin/_asistencia_subnav.html' %}{% endblock %}
+
 {% block admin_content %}
 <div class="attd-admin">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <h2 class="attd-h2 mb-0"><i class="fa-solid fa-users" style="color:var(--primary-color)"></i> Alumnos</h2>
-        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+        <button type="button" class="btn btn-primary" data-modal-open="modal-vincular-alumno"><i class="fa-solid fa-user-plus"></i> Vincular alumno</button>
     </div>
 
     <div class="row g-4">
         <!-- Lista de alumnos -->
-        <div class="col-lg-7">
+        <div class="col-12">
             <div class="card attd-card shadow-sm">
                 <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-list"></i> Alumnos vinculados ({{ alumnos|length }})</h6></div>
                 <div class="table-responsive">
@@ -49,47 +51,10 @@
                                 <td><small>{{ a.apoderado_nombre or '—' }}<br>{{ a.apoderado_email or '' }}</small></td>
                                 <td>
                                     <a href="{{ url_for('admin.historial_asistencia', alumno_id=a.id) }}" class="btn btn-sm btn-outline-info" title="Ver historial de asistencia"><i class="fa-solid fa-clock-rotate-left"></i></a>
-                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#edit-{{ a.id }}"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-modal-open="modal-editar-alumno-{{ a.id }}" title="Editar"><i class="fa-solid fa-pen"></i></button>
                                     <form method="POST" action="{{ url_for('admin.eliminar_alumno', alumno_id=a.id) }}" style="display:inline" onsubmit="return confirm('¿Eliminar este alumno? Se conserva su cuenta de usuario.');">
                                         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
-                                    </form>
-                                </td>
-                            </tr>
-                            <tr class="collapse" id="edit-{{ a.id }}">
-                                <td colspan="7" class="bg-light">
-                                    <form method="POST" action="{{ url_for('admin.editar_alumno', alumno_id=a.id) }}" class="row g-2 p-2">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="run" value="{{ a.run or '' }}" placeholder="RUN"></div>
-                                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="apellido_paterno" value="{{ a.apellido_paterno or '' }}" placeholder="Apellido paterno"></div>
-                                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="apellido_materno" value="{{ a.apellido_materno or '' }}" placeholder="Apellido materno"></div>
-                                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="codigo_estudiante" value="{{ a.codigo_estudiante or '' }}" placeholder="Código estudiante"></div>
-                                        <div class="col-md-3">
-                                            <select name="curso_id" class="form-select form-select-sm">
-                                                <option value="">Sin curso</option>
-                                                {% for c in cursos %}
-                                                <option value="{{ c.id }}" {{ 'selected' if c.id == a.curso_id }}>{{ c.nombre }} ({{ c.nivel }})</option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                        <div class="col-md-3"><input type="date" class="form-control form-control-sm" name="fecha_ingreso" value="{{ a.fecha_ingreso or '' }}"></div>
-                                        <div class="col-md-3">
-                                            <div class="form-check form-switch mt-1">
-                                                <input class="form-check-input" type="checkbox" name="activo" id="activo-{{ a.id }}" {{ 'checked' if a.activo }}>
-                                                <label class="form-check-label small" for="activo-{{ a.id }}">Activo</label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="apoderado_nombre" value="{{ a.apoderado_nombre or '' }}" placeholder="Nombre apoderado"></div>
-                                        <div class="col-md-3"><input type="email" class="form-control form-control-sm" name="apoderado_email" value="{{ a.apoderado_email or '' }}" placeholder="Email apoderado"></div>
-                                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="apoderado_telefono" value="{{ a.apoderado_telefono or '' }}" placeholder="Teléfono apoderado"></div>
-                                        <div class="col-md-3"><input type="file" class="form-control form-control-sm" id="foto-{{ a.id }}" accept="image/*"></div>
-                                        <div class="col-md-3 d-flex align-items-center">
-                                            <input type="hidden" name="foto_base64" id="foto-data-{{ a.id }}" value="{{ a.foto_base64 or '' }}">
-                                            <span class="small text-muted" id="foto-label-{{ a.id }}">{{ 'Foto cargada' if a.foto_base64 else 'Se codifica al guardar' }}</span>
-                                        </div>
-                                        <div class="col-md-12">
-                                            <button class="btn btn-sm btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                                        </div>
+                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
                                     </form>
                                 </td>
                             </tr>
@@ -102,71 +67,14 @@
             </div>
         </div>
 
-        <!-- Crear alumno + curso -->
-        <div class="col-lg-5">
-            <div class="card attd-card shadow-sm mb-4">
-                <div class="card-header attd-card-header"><h6 class="mb-0"><i class="fa-solid fa-user-plus"></i> Vincular cuenta a alumno</h6></div>
-                <div class="card-body">
-                    <form method="POST" action="{{ url_for('admin.crear_alumno') }}" class="row g-2">
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Cuenta de usuario (debe tener QR)</label>
-                            <select name="usuario_id" class="form-select" required>
-                                <option value="">Seleccionar cuenta...</option>
-                                {% for u in disponibles %}
-                                <option value="{{ u.id }}">{{ u.nombre }} {{ u.apellido }} (@{{ u.username }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Curso</label>
-                            <select name="curso_id" class="form-select">
-                                <option value="">Sin curso</option>
-                                {% for c in cursos %}
-                                <option value="{{ c.id }}">{{ c.nombre }} ({{ c.nivel }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-6"><input type="text" name="run" class="form-control" placeholder="RUN (ej. 12.345.678-9)"></div>
-                        <div class="col-6"><input type="text" name="apellido_paterno" class="form-control" placeholder="Apellido paterno"></div>
-                        <div class="col-6"><input type="text" name="apellido_materno" class="form-control" placeholder="Apellido materno"></div>
-                        <div class="col-6"><input type="text" name="codigo_estudiante" class="form-control" placeholder="Código estudiante"></div>
-                        <div class="col-6"><input type="date" name="fecha_ingreso" class="form-control"></div>
-                        <div class="col-6">
-                            <div class="form-check form-switch mt-2">
-                                <input class="form-check-input" type="checkbox" name="activo" id="activo-nuevo" checked>
-                                <label class="form-check-label small" for="activo-nuevo">Activo</label>
-                            </div>
-                        </div>
-                        <div class="col-6"><input type="text" name="apoderado_nombre" class="form-control" placeholder="Apoderado"></div>
-                        <div class="col-6"><input type="email" name="apoderado_email" class="form-control" placeholder="Email apoderado"></div>
-                        <div class="col-6"><input type="text" name="apoderado_telefono" class="form-control" placeholder="Teléfono apoderado"></div>
-                        <div class="col-12">
-                            <button class="btn btn-primary w-100"><i class="fa-solid fa-link"></i> Vincular alumno</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
+        <!-- Cursos -->
+        <div class="col-12" id="cursos">
             <div class="card attd-card shadow-sm">
                 <div class="card-header attd-card-header d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="fa-solid fa-school"></i> Cursos</h6>
-                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#nuevo-curso"><i class="fa-solid fa-plus"></i> Nuevo curso</button>
+                    <h6 class="mb-0"><i class="fa-solid fa-school"></i> Cursos ({{ cursos|length }})</h6>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-modal-open="modal-nuevo-curso"><i class="fa-solid fa-plus"></i> Nuevo curso</button>
                 </div>
                 <div class="card-body">
-                    <div class="collapse" id="nuevo-curso">
-                        <form method="POST" action="{{ url_for('admin.crear_curso') }}" class="row g-2 mb-3">
-                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                            <div class="col-7"><input type="text" name="nombre" class="form-control" placeholder="Nombre (ej. 4° B)" required></div>
-                            <div class="col-5">
-                                <select name="nivel" class="form-select" required>
-                                    <option value="Básica">Básica</option>
-                                    <option value="Media">Media</option>
-                                </select>
-                            </div>
-                            <div class="col-12"><button class="btn btn-primary w-100"><i class="fa-solid fa-floppy-disk"></i> Crear curso</button></div>
-                        </form>
-                    </div>
                     {% if cursos %}
                     <div class="table-responsive">
                         <table class="table attd-table mb-0">
@@ -191,7 +99,7 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#edit-curso-{{ c.id }}" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-modal-open="modal-editar-curso-{{ c.id }}" title="Editar"><i class="fa-solid fa-pen"></i></button>
                                         {% if c.activo %}
                                         <form method="POST" action="{{ url_for('admin.eliminar_curso', curso_id=c.id) }}" style="display:inline" onsubmit="return confirm('¿Desactivar el curso «{{ c.nombre }}»? Los registros históricos se conservan.');">
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
@@ -203,30 +111,6 @@
                                             <button class="btn btn-sm btn-outline-success" title="Reactivar"><i class="fa-solid fa-user-check"></i></button>
                                         </form>
                                         {% endif %}
-                                    </td>
-                                </tr>
-                                <tr class="collapse" id="edit-curso-{{ c.id }}">
-                                    <td colspan="4" class="bg-light">
-                                        <form method="POST" action="{{ url_for('admin.editar_curso', curso_id=c.id) }}" class="row g-2 p-2">
-                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                                            <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="nombre" value="{{ c.nombre }}" placeholder="Nombre (ej. 4° B)" required></div>
-                                            <div class="col-md-3">
-                                                <select name="nivel" class="form-select form-select-sm" required>
-                                                    <option value="Básica" {{ 'selected' if c.nivel == 'Básica' }}>Básica</option>
-                                                    <option value="Media" {{ 'selected' if c.nivel == 'Media' }}>Media</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="paralelo" value="{{ c.paralelo or '' }}" placeholder="Paralelo (opcional)"></div>
-                                            <div class="col-md-2">
-                                                <div class="form-check form-switch mt-1">
-                                                    <input class="form-check-input" type="checkbox" name="activo" id="activo-curso-{{ c.id }}" {{ 'checked' if c.activo }}>
-                                                    <label class="form-check-label small" for="activo-curso-{{ c.id }}">Activo</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-12">
-                                                <button class="btn btn-sm btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
-                                            </div>
-                                        </form>
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -241,10 +125,175 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: vincular alumno -->
+<div class="modal" id="modal-vincular-alumno" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-plus"></i> Vincular cuenta a alumno</h3>
+                <button type="button" class="modal-close" data-modal-close aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('admin.crear_alumno') }}" class="row g-2">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Cuenta de usuario (debe tener QR)</label>
+                        <select name="usuario_id" class="form-select" required>
+                            <option value="">Seleccionar cuenta...</option>
+                            {% for u in disponibles %}
+                            <option value="{{ u.id }}">{{ u.nombre }} {{ u.apellido }} (@{{ u.username }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Curso</label>
+                        <select name="curso_id" class="form-select">
+                            <option value="">Sin curso</option>
+                            {% for c in cursos %}
+                            <option value="{{ c.id }}">{{ c.nombre }} ({{ c.nivel }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6"><input type="text" name="run" class="form-control" placeholder="RUN (ej. 12.345.678-9)"></div>
+                    <div class="col-6"><input type="text" name="apellido_paterno" class="form-control" placeholder="Apellido paterno"></div>
+                    <div class="col-6"><input type="text" name="apellido_materno" class="form-control" placeholder="Apellido materno"></div>
+                    <div class="col-6"><input type="text" name="codigo_estudiante" class="form-control" placeholder="Código estudiante"></div>
+                    <div class="col-6"><input type="date" name="fecha_ingreso" class="form-control"></div>
+                    <div class="col-6">
+                        <div class="form-check form-switch mt-2">
+                            <input class="form-check-input" type="checkbox" name="activo" id="activo-nuevo" checked>
+                            <label class="form-check-label small" for="activo-nuevo">Activo</label>
+                        </div>
+                    </div>
+                    <div class="col-6"><input type="text" name="apoderado_nombre" class="form-control" placeholder="Apoderado"></div>
+                    <div class="col-6"><input type="email" name="apoderado_email" class="form-control" placeholder="Email apoderado"></div>
+                    <div class="col-6"><input type="text" name="apoderado_telefono" class="form-control" placeholder="Teléfono apoderado"></div>
+                    <div class="col-12 text-end">
+                        <button class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-link"></i> Vincular alumno</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modales: editar alumno -->
+{% for a in alumnos %}
+<div class="modal" id="modal-editar-alumno-{{ a.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-pen"></i> Editar {{ a.usuario_nombre }} {{ a.usuario_apellido }}</h3>
+                <button type="button" class="modal-close" data-modal-close aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('admin.editar_alumno', alumno_id=a.id) }}" class="row g-2">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-4"><label class="form-label small">RUN</label><input type="text" class="form-control form-control-sm" name="run" value="{{ a.run or '' }}" placeholder="RUN"></div>
+                    <div class="col-md-4"><label class="form-label small">Apellido paterno</label><input type="text" class="form-control form-control-sm" name="apellido_paterno" value="{{ a.apellido_paterno or '' }}" placeholder="Apellido paterno"></div>
+                    <div class="col-md-4"><label class="form-label small">Apellido materno</label><input type="text" class="form-control form-control-sm" name="apellido_materno" value="{{ a.apellido_materno or '' }}" placeholder="Apellido materno"></div>
+                    <div class="col-md-4"><label class="form-label small">Código estudiante</label><input type="text" class="form-control form-control-sm" name="codigo_estudiante" value="{{ a.codigo_estudiante or '' }}" placeholder="Código estudiante"></div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Curso</label>
+                        <select name="curso_id" class="form-select form-select-sm">
+                            <option value="">Sin curso</option>
+                            {% for c in cursos %}
+                            <option value="{{ c.id }}" {{ 'selected' if c.id == a.curso_id }}>{{ c.nombre }} ({{ c.nivel }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4"><label class="form-label small">Fecha de ingreso</label><input type="date" class="form-control form-control-sm" name="fecha_ingreso" value="{{ a.fecha_ingreso or '' }}"></div>
+                    <div class="col-md-4">
+                        <label class="form-label small d-block">&nbsp;</label>
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input" type="checkbox" name="activo" id="activo-{{ a.id }}" {{ 'checked' if a.activo }}>
+                            <label class="form-check-label small" for="activo-{{ a.id }}">Activo</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4"><label class="form-label small">Apoderado</label><input type="text" class="form-control form-control-sm" name="apoderado_nombre" value="{{ a.apoderado_nombre or '' }}" placeholder="Nombre apoderado"></div>
+                    <div class="col-md-4"><label class="form-label small">Email apoderado</label><input type="email" class="form-control form-control-sm" name="apoderado_email" value="{{ a.apoderado_email or '' }}" placeholder="Email apoderado"></div>
+                    <div class="col-md-4"><label class="form-label small">Teléfono apoderado</label><input type="text" class="form-control form-control-sm" name="apoderado_telefono" value="{{ a.apoderado_telefono or '' }}" placeholder="Teléfono apoderado"></div>
+                    <div class="col-md-6"><label class="form-label small">Foto</label><input type="file" class="form-control form-control-sm" id="foto-{{ a.id }}" accept="image/*"></div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <input type="hidden" name="foto_base64" id="foto-data-{{ a.id }}" value="{{ a.foto_base64 or '' }}">
+                        <span class="small text-muted" id="foto-label-{{ a.id }}">{{ 'Foto cargada' if a.foto_base64 else 'Se codifica al guardar' }}</span>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-floppy-disk"></i> Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modal: nuevo curso -->
+<div class="modal" id="modal-nuevo-curso" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-school"></i> Nuevo curso</h3>
+                <button type="button" class="modal-close" data-modal-close aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('admin.crear_curso') }}" class="row g-2">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-7"><input type="text" name="nombre" class="form-control" placeholder="Nombre (ej. 4° B)" required></div>
+                    <div class="col-5">
+                        <select name="nivel" class="form-select" required>
+                            <option value="Básica">Básica</option>
+                            <option value="Media">Media</option>
+                        </select>
+                    </div>
+                    <div class="col-12 text-end"><button class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-floppy-disk"></i> Crear curso</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modales: editar curso -->
+{% for c in cursos %}
+<div class="modal" id="modal-editar-curso-{{ c.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-pen"></i> Editar {{ c.nombre }}</h3>
+                <button type="button" class="modal-close" data-modal-close aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('admin.editar_curso', curso_id=c.id) }}" class="row g-2">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-6"><label class="form-label small">Nombre</label><input type="text" class="form-control form-control-sm" name="nombre" value="{{ c.nombre }}" placeholder="Nombre (ej. 4° B)" required></div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Nivel</label>
+                        <select name="nivel" class="form-select form-select-sm" required>
+                            <option value="Básica" {{ 'selected' if c.nivel == 'Básica' }}>Básica</option>
+                            <option value="Media" {{ 'selected' if c.nivel == 'Media' }}>Media</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6"><label class="form-label small">Paralelo</label><input type="text" class="form-control form-control-sm" name="paralelo" value="{{ c.paralelo or '' }}" placeholder="Paralelo (opcional)"></div>
+                    <div class="col-md-6">
+                        <label class="form-label small d-block">&nbsp;</label>
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input" type="checkbox" name="activo" id="activo-curso-{{ c.id }}" {{ 'checked' if c.activo }}>
+                            <label class="form-check-label small" for="activo-curso-{{ c.id }}">Activo</label>
+                        </div>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button class="btn btn-primary" style="padding:0.6rem 1.2rem"><i class="fa-solid fa-floppy-disk"></i> Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     function leerFoto(input, oculto, etiqueta) {
@@ -286,6 +335,39 @@ document.addEventListener('DOMContentLoaded', function () {
         input.addEventListener('change', function () {
             leerFoto(input, oculto, etiqueta);
         });
+    });
+
+    function abrirModal(modal) {
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        const primerInput = modal.querySelector('input, select, textarea');
+        if (primerInput) primerInput.focus();
+    }
+    function cerrarModal(modal) {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('click', function (e) {
+        const abrir = e.target.closest('[data-modal-open]');
+        if (abrir) {
+            const modal = document.getElementById(abrir.getAttribute('data-modal-open'));
+            if (modal) abrirModal(modal);
+            return;
+        }
+        const cerrar = e.target.closest('[data-modal-close]');
+        if (cerrar) {
+            const modal = cerrar.closest('.modal');
+            if (modal) cerrarModal(modal);
+            return;
+        }
+        if (e.target.classList.contains('modal') && e.target.classList.contains('show')) {
+            cerrarModal(e.target);
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.modal.show').forEach(cerrarModal);
     });
 });
 </script>

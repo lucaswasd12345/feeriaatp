@@ -2,15 +2,6 @@
 
 {% block title %}Panel de Administración{% endblock %}
 
-{% block extra_css %}
-<style>
-.admin-container { width: 100%; max-width: 1200px; }
-.admin-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; }
-.admin-header h1 { font-size:1.8rem; font-weight:700; }
-.admin-badge { background:var(--primary-light); color:var(--primary-color); padding:0.3rem 0.8rem; border-radius:30px; font-size:0.8rem; font-weight:600; }
-</style>
-{% endblock %}
-
 {% block content %}
 <div class="admin-container">
     <div class="admin-header">
@@ -20,6 +11,7 @@
         </div>
         <a href="{{ url_for('auth.logout') }}" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket"></i> Salir</a>
     </div>
+    {% block admin_subnav %}{% endblock %}
     {% block admin_content %}{% endblock %}
 </div>
 {% endblock %}

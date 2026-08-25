@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
 {% endblock %}
 
+{% block admin_subnav %}{% include 'admin/_asistencia_subnav.html' %}{% endblock %}
+
 {% block admin_content %}
 <div class="attd-admin">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
         <h2 class="attd-h2 mb-0"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger-color)"></i> Alumnos en Riesgo de Repitencia</h2>
-        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
     </div>
     <p class="text-muted mb-4">
         Alumnos con menos del <strong>{{ umbral }}%</strong> de asistencia acumulada

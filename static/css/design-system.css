@@ -333,7 +333,7 @@ label {
 .form-hint { color: var(--ds-text-muted); font-size: .8rem; }
 .section-subtitle, .form-hint small { color: var(--ds-text-main); }
 
-.input-icon-wrapper input { padding-left: 2.5rem; }
+.input-icon-wrapper input:not([type="checkbox"]):not([type="radio"]) { padding-left: 2.5rem; }
 .input-icon { color: var(--ds-text-subtle); transition: color var(--ds-transition); }
 input:focus + .input-icon { color: var(--ds-tertiary); }
 
@@ -397,7 +397,7 @@ input:focus + .input-icon { color: var(--ds-tertiary); }
 .table-hover tbody tr:hover { background-color: var(--ds-table-hover); }
 .table tbody tr:last-child td, .admin-table tbody tr:last-child td { border-bottom: none; }
 
-.table-wrap, .table-responsive { border-radius: var(--ds-radius-lg); }
+.table-wrap, .table-responsive { border-radius: var(--ds-radius-lg); overflow-x: auto; max-width: 100%; }
 code, .code-value, .qr-identifier, .attd-mono, .m3-mono, .qr-content, .ds-mono {
     font-family: var(--ds-font-mono);
 }
@@ -483,27 +483,62 @@ code, .code-value, .qr-identifier, .attd-mono, .m3-mono, .qr-content, .ds-mono {
 }
 .navbar-container { max-width: 1280px; }
 
-.brand { color: var(--ds-white); }
+.brand { color: var(--ds-white); flex-shrink: 0; }
 .brand:hover { color: var(--ds-white); }
 .brand span span { color: var(--ds-tertiary); }
 .brand-icon { color: var(--ds-tertiary); }
 
+/* El gap grande venía de style.css (pensado para links de texto plano);
+   con el fondo tipo "píldora" y el padding propio de .nav-link, un gap
+   tan ancho duplicaba el espaciado. Se ajusta aquí y se habilita el wrap
+   en todos los tamaños (no solo mobile) para que, si un rol tiene muchos
+   enlaces (p. ej. Admin), la barra nunca recorte ni desborde ítems. */
+/* justify-content:flex-end evita que, al envolver, la última línea quede
+   "huérfana" pegada al borde izquierdo del bloque de nav-links (que a su
+   vez está empujado a la derecha por .navbar-container); así cada línea
+   se alinea contra el borde derecho, de forma prolija y predecible. */
+.nav-links { gap: .2rem; row-gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+
 .nav-link {
     color: rgba(255, 255, 255, .72);
     font-weight: 500;
+    font-size: .875rem;
     display: inline-flex;
     align-items: center;
-    gap: .4rem;
-    padding: .4rem .6rem;
+    gap: .35rem;
+    padding: .4rem .65rem;
     border-radius: var(--ds-radius-sm);
-    transition: color var(--ds-transition), background-color var(--ds-transition);
+    border-bottom: 2px solid transparent;
+    transition: color var(--ds-transition), background-color var(--ds-transition), border-color var(--ds-transition);
 }
 .nav-link:hover { color: var(--ds-white); background-color: rgba(255, 255, 255, .08); text-decoration: none; }
 .nav-link.active {
     color: var(--ds-white);
-    border-bottom: 2px solid var(--ds-tertiary);
-    border-radius: 0;
+    background-color: rgba(255, 255, 255, .06);
+    border-bottom-color: var(--ds-tertiary);
     font-weight: 600;
+}
+
+/* Separa visualmente grupos de enlaces relacionados (p. ej. gestión del
+   sistema vs. módulo de asistencia) y aísla "Cerrar Sesión" del resto de
+   la navegación, ya que es una acción distinta, no un destino más. */
+.nav-divider {
+    width: 1px;
+    align-self: stretch;
+    margin: .3rem .15rem;
+    background-color: rgba(255, 255, 255, .16);
+}
+
+/* Con 9 destinos + separadores, el navbar de admin ya no entra en una sola
+   línea en anchos de laptop comunes (~1024-1300px): el wrap alineado ayuda,
+   pero el texto sigue reclamando más ancho del disponible. En vez de seguir
+   apretando tipografía, se oculta la etiqueta y queda solo el ícono (con
+   `title` como tooltip nativo) hasta que hay espacio real para el texto. */
+@media (max-width: 1350px) and (min-width: 769px) {
+    .nav-label { display: none; }
+    .nav-link { padding: .5rem; gap: 0; }
+    .nav-link i { font-size: 1.05rem; }
+    .nav-links { gap: .1rem; }
 }
 
 .logout-btn { color: #FCA5A5; }
@@ -518,14 +553,33 @@ code, .code-value, .qr-identifier, .attd-mono, .m3-mono, .qr-content, .ds-mono {
 /* --------------------------------------------------------------------------
    10. MODALES — componente global
    -------------------------------------------------------------------------- */
+.modal {
+    position: fixed; inset: 0; z-index: 1200; display: none;
+    align-items: flex-start; justify-content: center;
+    padding: 6vh 1rem 1rem; background: rgba(15, 23, 42, .55); backdrop-filter: blur(2px);
+}
+.modal.show { display: flex; }
+.modal-dialog { width: min(560px, 96vw); }
+.modal-dialog-lg { width: min(820px, 96vw); }
 .modal-content, .attd-modal {
     background-color: var(--ds-white);
     border: 1px solid var(--ds-border);
     border-radius: var(--ds-radius-xl);
     box-shadow: var(--ds-shadow-modal);
 }
-.modal-header, .attd-modal-header { border-bottom: 1px solid var(--ds-border); }
-.modal-footer, .attd-modal-footer { border-top: 1px solid var(--ds-border); }
+.modal-header, .attd-modal-header {
+    border-bottom: 1px solid var(--ds-border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.25rem;
+}
+.modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.modal-close {
+    background: none; border: none; font-size: 1.4rem; line-height: 1; cursor: pointer;
+    color: var(--ds-text-muted); padding: .1rem .4rem; border-radius: var(--ds-radius-sm);
+}
+.modal-close:hover { color: var(--ds-dark); background-color: var(--ds-neutral); }
+.modal-body { padding: 1.25rem; }
+.modal-footer, .attd-modal-footer { border-top: 1px solid var(--ds-border); padding: 1rem 1.25rem; }
 
 .attd-overlay { background: rgba(15, 23, 42, .55); }
 .attd-popup { border-radius: var(--ds-radius-xl); box-shadow: var(--ds-shadow-modal); }
@@ -546,7 +600,23 @@ code, .code-value, .qr-identifier, .attd-mono, .m3-mono, .qr-content, .ds-mono {
 }
 
 /* --------------------------------------------------------------------------
-   12. UTILIDADES
+   12. CABECERA ADMIN — componente global (usado por admin/base_admin.html)
+   Definido aquí (y no en un {% block extra_css %} sobreescribible) para que
+   ninguna vista pueda perderlo al declarar su propio extra_css sin super().
+   -------------------------------------------------------------------------- */
+.admin-container { width: 100%; max-width: 1200px; }
+.admin-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--ds-space-4);
+    margin-bottom: var(--ds-space-6);
+}
+.admin-header h1 { font-size: 1.8rem; font-weight: 700; color: var(--ds-primary); }
+
+/* --------------------------------------------------------------------------
+   13. UTILIDADES
    -------------------------------------------------------------------------- */
 .ds-mono { font-family: var(--ds-font-mono); }
 .ds-text-muted { color: var(--ds-text-muted); }
@@ -578,7 +648,7 @@ code, .code-value, .qr-identifier, .attd-mono, .m3-mono, .qr-content, .ds-mono {
 .pagination .page-item.disabled .page-link { color: var(--ds-text-subtle); }
 
 /* --------------------------------------------------------------------------
-   13. PIE DE PÁGINA
+   14. PIE DE PÁGINA
    -------------------------------------------------------------------------- */
 .footer {
     background-color: var(--ds-dark);
@@ -589,10 +659,12 @@ code, .code-value, .qr-identifier, .attd-mono, .m3-mono, .qr-content, .ds-mono {
 }
 
 /* --------------------------------------------------------------------------
-   14. RESPONSIVE BASE
+   15. RESPONSIVE BASE
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
     .form-row { grid-template-columns: 1fr; gap: 0; }
     .navbar-container { flex-direction: column; gap: var(--ds-space-3); padding: .8rem 1rem; }
-    .nav-links { flex-wrap: wrap; justify-content: center; }
+    .nav-links { justify-content: center; }
+    .admin-header { gap: var(--ds-space-3); }
+    .admin-header h1 { font-size: 1.4rem; }
 }

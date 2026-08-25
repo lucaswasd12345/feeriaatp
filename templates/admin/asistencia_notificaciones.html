@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
 {% endblock %}
 
+{% block admin_subnav %}{% include 'admin/_asistencia_subnav.html' %}{% endblock %}
+
 {% block admin_content %}
 <div class="attd-admin">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
@@ -19,7 +21,6 @@
                 <button class="btn btn-outline-success"><i class="fa-solid fa-check-double"></i> Marcar todas leídas</button>
             </form>
             {% endif %}
-            <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
         </div>
     </div>
 
@@ -31,7 +32,7 @@
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
                 <div class="attd-notif-body">
-                    <strong>{{ n.alumno_nombre or 'Alumno #' ~ n.alumno_id }} {{ n.alumno_apellido or '' }}</strong>
+                    <strong>{{ n.alumno_nombre or ('Alumno #' ~ n.alumno_id if n.alumno_id else 'Aviso general') }} {{ n.alumno_apellido or '' }}</strong>
                     {% if n.curso_nombre %}<span class="badge bg-secondary ms-1">{{ n.curso_nombre }}</span>{% endif %}
                     <p class="mb-0 small text-muted">{{ n.mensaje }}</p>
                     <small class="text-muted"><i class="fa-regular fa-clock"></i> {{ n.fecha_hora.strftime('%d/%m/%Y %H:%M:%S') }} · {{ n.tipo }}</small>

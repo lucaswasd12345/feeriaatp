@@ -26,18 +26,25 @@
                 {% if session.get('user_id') %}
                     {% set ep = request.endpoint %}
                     {% if session.get('user_rol') == 'administrador' %}
-                        <a href="{{ url_for('admin.dashboard') }}" class="nav-link{{ ' active' if ep in ['admin.dashboard'] }}"><i class="fa-solid fa-gauge-high"></i> Admin</a>
-                        <a href="{{ url_for('admin.listar_usuarios') }}" class="nav-link{{ ' active' if ep in ['admin.listar_usuarios', 'admin.usuario_detalle'] }}"><i class="fa-solid fa-users"></i> Usuarios</a>
-                        <a href="{{ url_for('admin.listar_qrs') }}" class="nav-link{{ ' active' if ep in ['admin.listar_qrs'] }}"><i class="fa-solid fa-qrcode"></i> QR</a>
-                        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="nav-link{{ ' active' if ep in ['admin.dashboard_asistencia', 'admin.historial_asistencia', 'admin.notificaciones_asistencia', 'admin.listar_alumnos', 'admin.bloques_asistencia', 'admin.configuracion_asistencia', 'attendance.vista_escaneo'] }}"><i class="fa-solid fa-clipboard-check"></i> Asistencia</a>
+                        <a href="{{ url_for('admin.dashboard') }}" title="Admin" class="nav-link{{ ' active' if ep in ['admin.dashboard'] }}"><i class="fa-solid fa-gauge-high"></i> <span class="nav-label">Admin</span></a>
+                        <a href="{{ url_for('admin.listar_usuarios') }}" title="Usuarios" class="nav-link{{ ' active' if ep in ['admin.listar_usuarios', 'admin.usuario_detalle'] }}"><i class="fa-solid fa-users"></i> <span class="nav-label">Usuarios</span></a>
+                        <a href="{{ url_for('admin.listar_qrs') }}" title="QR" class="nav-link{{ ' active' if ep in ['admin.listar_qrs'] }}"><i class="fa-solid fa-qrcode"></i> <span class="nav-label">QR</span></a>
+                        <span class="nav-divider" aria-hidden="true"></span>
+                        <a href="{{ url_for('attendance.vista_escaneo') }}" title="Escanear" class="nav-link{{ ' active' if ep in ['attendance.vista_escaneo'] }}"><i class="fa-solid fa-camera"></i> <span class="nav-label">Escanear</span></a>
+                        <a href="{{ url_for('admin.dashboard_asistencia') }}" title="Asistencia" class="nav-link{{ ' active' if ep in ['admin.dashboard_asistencia', 'admin.listar_alumnos', 'admin.bloques_asistencia', 'admin.asistencia_por_curso', 'admin.listar_escaneos', 'admin.alumnos_en_riesgo'] }}"><i class="fa-solid fa-clipboard-check"></i> <span class="nav-label">Asistencia</span></a>
+                        <a href="{{ url_for('admin.historial_asistencia') }}" title="Historial" class="nav-link{{ ' active' if ep in ['admin.historial_asistencia'] }}"><i class="fa-solid fa-clock-rotate-left"></i> <span class="nav-label">Historial</span></a>
+                        <a href="{{ url_for('admin.notificaciones_asistencia') }}" title="Notificaciones" class="nav-link{{ ' active' if ep in ['admin.notificaciones_asistencia'] }}"><i class="fa-solid fa-bell"></i> <span class="nav-label">Notificaciones</span></a>
+                        <a href="{{ url_for('admin.listar_auditoria') }}" title="Auditoría" class="nav-link{{ ' active' if ep in ['admin.listar_auditoria'] }}"><i class="fa-solid fa-shield-halved"></i> <span class="nav-label">Auditoría</span></a>
+                        <a href="{{ url_for('admin.configuracion_asistencia') }}" title="Configuración" class="nav-link{{ ' active' if ep in ['admin.configuracion_asistencia'] }}"><i class="fa-solid fa-gears"></i> <span class="nav-label">Configuración</span></a>
                     {% elif session.get('user_rol') == 'inspector' %}
-                        <a href="{{ url_for('attendance.vista_escaneo') }}" class="nav-link{{ ' active' if ep in ['attendance.vista_escaneo'] }}"><i class="fa-solid fa-qrcode"></i> Escanear</a>
-                        <a href="{{ url_for('attendance.consultar_estudiante') }}" class="nav-link{{ ' active' if ep in ['attendance.consultar_estudiante'] }}"><i class="fa-solid fa-magnifying-glass"></i> Consultar</a>
+                        <a href="{{ url_for('attendance.vista_escaneo') }}" title="Escanear" class="nav-link{{ ' active' if ep in ['attendance.vista_escaneo'] }}"><i class="fa-solid fa-qrcode"></i> <span class="nav-label">Escanear</span></a>
+                        <a href="{{ url_for('attendance.consultar_estudiante') }}" title="Consultar" class="nav-link{{ ' active' if ep in ['attendance.consultar_estudiante'] }}"><i class="fa-solid fa-magnifying-glass"></i> <span class="nav-label">Consultar</span></a>
                     {% else %}
-                        <a href="{{ url_for('auth.dashboard') }}" class="nav-link{{ ' active' if ep in ['auth.dashboard'] }}"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
-                        <a href="{{ url_for('auth.mi_asistencia') }}" class="nav-link{{ ' active' if ep in ['auth.mi_asistencia'] }}"><i class="fa-solid fa-clipboard-check"></i> Mi Asistencia</a>
+                        <a href="{{ url_for('auth.dashboard') }}" title="Dashboard" class="nav-link{{ ' active' if ep in ['auth.dashboard'] }}"><i class="fa-solid fa-chart-line"></i> <span class="nav-label">Dashboard</span></a>
+                        <a href="{{ url_for('auth.mi_asistencia') }}" title="Mi Asistencia" class="nav-link{{ ' active' if ep in ['auth.mi_asistencia'] }}"><i class="fa-solid fa-clipboard-check"></i> <span class="nav-label">Mi Asistencia</span></a>
                     {% endif %}
-                    <a href="{{ url_for('auth.logout') }}" class="nav-link logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión</a>
+                    <span class="nav-divider" aria-hidden="true"></span>
+                    <a href="{{ url_for('auth.logout') }}" title="Cerrar Sesión" class="nav-link logout-btn"><i class="fa-solid fa-right-from-bracket"></i> <span class="nav-label">Cerrar Sesión</span></a>
                 {% else %}
                     <a href="{{ url_for('auth.login') }}" class="nav-link"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión</a>
                     <a href="{{ url_for('auth.register') }}" class="nav-link register-nav-btn"><i class="fa-solid fa-user-plus"></i> Registrarse</a>

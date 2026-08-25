@@ -36,15 +36,15 @@
         </a>
     </div>
 
-    <!-- Metrics -->
+    <!-- Metrics: cuentas y accesos -->
     <div class="m3-metric-grid">
-        <div class="m3-metric">
+        <a href="{{ url_for('admin.listar_usuarios') }}" class="m3-metric">
             <div class="m3-metric-icon"><i class="fa-solid fa-users"></i></div>
             <div>
                 <div class="m3-metric-value">{{ total_usuarios }}</div>
                 <div class="m3-metric-label">Usuarios Registrados</div>
             </div>
-        </div>
+        </a>
         <div class="m3-metric">
             <div class="m3-metric-icon"><i class="fa-solid fa-user-tie"></i></div>
             <div>
@@ -52,13 +52,13 @@
                 <div class="m3-metric-label">Administradores</div>
             </div>
         </div>
-        <div class="m3-metric">
+        <a href="{{ url_for('admin.listar_qrs') }}" class="m3-metric">
             <div class="m3-metric-icon"><i class="fa-solid fa-qrcode"></i></div>
             <div>
                 <div class="m3-metric-value">{{ total_qrs }}</div>
                 <div class="m3-metric-label">Códigos QR</div>
             </div>
-        </div>
+        </a>
         <div class="m3-metric">
             <div class="m3-metric-icon"><i class="fa-solid fa-user"></i></div>
             <div>
@@ -66,6 +66,38 @@
                 <div class="m3-metric-label">Usuarios Estándar</div>
             </div>
         </div>
+    </div>
+
+    <!-- Metrics: asistencia y actividad -->
+    <div class="m3-metric-grid m3-metric-grid-sec">
+        <a href="{{ url_for('admin.listar_alumnos') }}" class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-user-graduate"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_alumnos }}</div>
+                <div class="m3-metric-label">Alumnos</div>
+            </div>
+        </a>
+        <a href="{{ url_for('admin.listar_alumnos') }}#cursos" class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-book-open"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_cursos }}</div>
+                <div class="m3-metric-label">Cursos</div>
+            </div>
+        </a>
+        <a href="{{ url_for('admin.notificaciones_asistencia') }}" class="m3-metric{{ ' m3-metric-alert' if notificaciones_no_leidas > 0 }}">
+            <div class="m3-metric-icon"><i class="fa-solid fa-bell"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ notificaciones_no_leidas }}</div>
+                <div class="m3-metric-label">Notificaciones sin leer</div>
+            </div>
+        </a>
+        <a href="{{ url_for('admin.listar_auditoria') }}" class="m3-metric">
+            <div class="m3-metric-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div>
+                <div class="m3-metric-value">{{ total_auditoria }}</div>
+                <div class="m3-metric-label">Acciones registradas</div>
+            </div>
+        </a>
     </div>
 
     <div class="m3-cols">
@@ -89,7 +121,7 @@
                         {% if usuarios_recientes %}
                             {% for u in usuarios_recientes %}
                             <tr>
-                                <td>{{ u.nombre }} {{ u.apellido }}</td>
+                                <td><a href="{{ url_for('admin.detalle_usuario', user_id=u.id) }}" class="m3-row-link">{{ u.nombre }} {{ u.apellido }}</a></td>
                                 <td class="m3-dim">@{{ u.username }}</td>
                                 <td class="m3-right"><span class="m3-rol">{{ 'Admin' if u.rol == 'administrador' else 'Usuario' }}</span></td>
                                 <td class="m3-right m3-mono">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '' }}</td>
@@ -115,6 +147,9 @@
                 <a href="{{ url_for('admin.listar_usuarios') }}" class="m3-btn m3-btn-primary-solid">
                     <i class="fa-solid fa-user-plus"></i> Gestionar Usuarios
                 </a>
+                <a href="{{ url_for('admin.dashboard_asistencia') }}" class="m3-btn m3-btn-outline">
+                    <i class="fa-solid fa-clipboard-check"></i> Ir a Asistencia
+                </a>
                 <a href="{{ url_for('admin.listar_qrs') }}" class="m3-btn m3-btn-outline">
                     <i class="fa-solid fa-qrcode"></i> Gestionar QR
                 </a>
@@ -122,6 +157,33 @@
                     <i class="fa-solid fa-gears"></i> Configuración
                 </a>
             </div>
+        </div>
+    </div>
+
+    <!-- Recent activity: rectángulo de ancho completo, ítems en fila para no alargar el scroll -->
+    <div class="m3-card m3-activity-card">
+        <div class="m3-card-head">
+            <i class="fa-solid fa-shield-halved m3-card-head-icon"></i>
+            <h3 class="m3-card-title">Actividad Reciente</h3>
+            <a href="{{ url_for('admin.listar_auditoria') }}" class="m3-btn m3-btn-outline m3-btn-sm m3-card-head-action">Ver toda la auditoría</a>
+        </div>
+        <div class="m3-card-body">
+            {% if auditoria_reciente %}
+            <div class="m3-activity-row">
+                {% for a in auditoria_reciente %}
+                <div class="m3-activity-item">
+                    <div class="m3-activity-icon"><i class="fa-solid fa-circle-dot"></i></div>
+                    <div class="m3-activity-body">
+                        <span class="m3-activity-accion">{{ a.accion.replace('_', ' ').title() }}</span>
+                        <span class="m3-dim">{{ a.usuario_nombre }} {{ a.usuario_apellido }}</span>
+                        <div class="m3-activity-time m3-mono">{{ a.fecha_hora.strftime('%d/%m/%Y %H:%M') if a.fecha_hora else '' }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+                <p class="m3-empty mb-0">Sin actividad registrada.</p>
+            {% endif %}
         </div>
     </div>
 </div>

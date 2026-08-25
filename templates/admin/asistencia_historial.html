@@ -7,13 +7,14 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
 {% endblock %}
 
+{% block admin_subnav %}{% include 'admin/_asistencia_subnav.html' %}{% endblock %}
+
 {% block admin_content %}
 <div class="attd-admin">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <h2 class="attd-h2 mb-0"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary-color)"></i> Historial de Asistencia <small class="text-muted fs-6">({{ total }} registros)</small></h2>
         <div class="d-flex gap-2">
             <a href="{{ url_for('admin.exportar_historial_csv', fecha=fecha, estado=estado, alumno_id=alumno_id, curso_id=curso_id) }}" class="btn btn-outline-success" title="Exportar los registros filtrados a CSV"><i class="fa-solid fa-file-csv"></i> Exportar CSV</a>
-            <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
         </div>
     </div>
 
@@ -170,7 +171,7 @@
                 <div class="card-body p-0">
                     {% for c in correos %}
                     <div class="attd-list-item">
-                        <span><strong>{{ c.alumno_nombre or 'Alumno #' ~ c.alumno_id }} {{ c.alumno_apellido or '' }}</strong><br>
+                        <span><strong>{{ c.alumno_nombre or ('Alumno #' ~ c.alumno_id if c.alumno_id else 'Alumno desconocido') }} {{ c.alumno_apellido or '' }}</strong><br>
                             <small class="text-muted">{{ c.tipo }} → {{ c.destinatario }}</small></span>
                         <span class="text-end">
                             <span class="badge {{ 'bg-success' if c.estado == 'ENVIADO' else 'bg-danger' }}">{{ c.estado }}</span><br>

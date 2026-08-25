@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/attendance.css') }}">
 {% endblock %}
 
+{% block admin_subnav %}{% include 'admin/_asistencia_subnav.html' %}{% endblock %}
+
 {% block admin_content %}
 <div class="attd-admin">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <h2 class="attd-h2 mb-0"><i class="fa-solid fa-calendar-days" style="color:var(--primary-color)"></i> Calendario de Bloques</h2>
-        <a href="{{ url_for('admin.dashboard_asistencia') }}" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left"></i> Volver</a>
     </div>
 
     <!-- Crear bloque -->
